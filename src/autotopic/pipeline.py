@@ -81,7 +81,12 @@ def train(root, output, seed=42):
               "confusion_matrix": {"labels": classes, "values": confusion_matrix(labels[test_idx], predictions, labels=classes).tolist()},
               "test_hashes": [records[i][2] for i in test_idx],
               "limitations": ["Random holdout is not an independent real-world evaluation.", "Exact duplicates only; near duplicates and related groups may leak.", "Color baseline is not validated for safety-critical decisions."]}
-    output = Path(output)
+    output = Path(output).resolve()
+    root = Path(root).resolve()
+    if output == root or root in output.parents:
+        raise ValueError("output must be outside the source dataset")
+    if (output / "model.joblib").exists() or (output / "report.json").exists():
+        raise ValueError("output already contains a model or report; choose a new directory")
     output.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, output / "model.joblib")
     (output / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")

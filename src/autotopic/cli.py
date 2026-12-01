@@ -4,6 +4,8 @@ import sys
 from pathlib import Path
 
 from .pipeline import inspect_dataset, train, predict
+from .control import Store, Settings, resources
+from .review import create_manifest
 
 
 def main():
@@ -18,14 +20,45 @@ def main():
     infer = sub.add_parser("predict", help="Predict an image with a locally trained model")
     infer.add_argument("model", type=Path)
     infer.add_argument("image", type=Path)
+    manifest = sub.add_parser("manifest", help="Record local dataset provenance and inspection")
+    manifest.add_argument("dataset", type=Path)
+    manifest.add_argument("output", type=Path)
+    manifest.add_argument("--source", required=True)
+    manifest.add_argument("--rights", required=True)
+    sub.add_parser("resources", help="Show selected compute")
+    create = sub.add_parser("project-create", help="Create a persistent project specification")
+    create.add_argument("database", type=Path)
+    create.add_argument("--objective", required=True)
+    create.add_argument("--intended-use", required=True)
+    create.add_argument("--task", default="image_classification")
+    show = sub.add_parser("project-show")
+    show.add_argument("database", type=Path)
+    show.add_argument("id")
+    change = sub.add_parser("project-transition")
+    change.add_argument("database", type=Path)
+    change.add_argument("id")
+    change.add_argument("state")
+    change.add_argument("--revision", type=int, required=True)
     args = parser.parse_args()
     try:
         if args.command == "inspect":
             result = inspect_dataset(args.dataset)[1]
         elif args.command == "train":
             result = train(args.dataset, args.output, args.seed)
-        else:
+        elif args.command == "predict":
             result = predict(args.model, args.image)
+        elif args.command == "manifest":
+            result = create_manifest(args.dataset, args.output, args.source, args.rights)
+        elif args.command == "resources":
+            result = {"settings": {"mode": Settings().mode.value, "compute": Settings().compute,
+                                    "max_external_inr": Settings().max_external_inr}, **resources()}
+        elif args.command == "project-create":
+            identifier = Store(args.database).create({"objective": args.objective, "intended_use": args.intended_use, "task": args.task})
+            result = Store(args.database).get(identifier)
+        elif args.command == "project-show":
+            result = Store(args.database).get(args.id)
+        else:
+            result = Store(args.database).transition(args.id, args.state, args.revision)
         print(json.dumps(result, indent=2))
     except (ValueError, OSError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
