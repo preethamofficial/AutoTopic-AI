@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
-from autotopic.pipeline import inspect_dataset, train, predict
+from autotopic.pipeline import inspect_dataset, train, predict, evaluate
 
 
 class PipelineTest(unittest.TestCase):
@@ -28,6 +28,32 @@ class PipelineTest(unittest.TestCase):
             self.assertEqual(report["train_count"] + report["test_count"], 20)
             self.assertEqual(predict(out / "model.joblib", root / "paper" / "1.png")["prediction"], "paper")
             self.assertTrue((out / "report.json").exists())
+
+    def test_separate_evaluation_rejects_overlap_and_wrong_model(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "train"
+            test = Path(tmp) / "test"
+            for dataset, offset in [(root, 0), (test, 30)]:
+                for label, base in [("paper", (200, 200, 100)), ("plastic", (20, 30, 210))]:
+                    folder = dataset / label
+                    folder.mkdir(parents=True)
+                    for n in range(6):
+                        array = np.full((20, 20, 3), base, dtype=np.uint8)
+                        array[n, n] = (n + offset, 100, 120)
+                        Image.fromarray(array).save(folder / f"{n}.png")
+            out = Path(tmp) / "out"
+            train(root, out)
+            result = evaluate(out / "model.joblib", out / "report.json", test, Path(tmp) / "eval.json")
+            self.assertEqual(result["count"], 12)
+            with self.assertRaises(ValueError):
+                evaluate(out / "model.joblib", out / "report.json", root, Path(tmp) / "overlap.json")
+            (test / "paper" / "0.png").write_bytes((root / "paper" / "0.png").read_bytes())
+            with self.assertRaisesRegex(ValueError, "overlaps"):
+                evaluate(out / "model.joblib", out / "report.json", test, Path(tmp) / "overlap.json")
+            fake = Path(tmp) / "fake.joblib"
+            fake.write_bytes(b"not a model")
+            with self.assertRaisesRegex(ValueError, "does not match"):
+                evaluate(fake, out / "report.json", test, Path(tmp) / "bad.json")
 
     def test_insufficient_data_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:

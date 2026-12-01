@@ -25,3 +25,13 @@ See [PROGRESS.md](PROGRESS.md) for implemented scope, verification and outstandi
 `autotopic manifest dataset manifest.json --source "local collection" --rights "owner permission"` records file hashes, labels, inspection issues and a user-supplied rights statement. The statement is not independently verified. Store the manifest outside the dataset. Training output must also be outside the dataset, and an existing model/report is not overwritten.
 
 Only OFFLINE_LOCAL and FREE_ONLY policy values are modeled; no network provider is implemented. The policy is not yet wired into a worker or complete application-wide enforcement mechanism.
+
+## Separate evaluation
+
+After training with this version, supply a separately collected labelled dataset with exactly the same class names:
+
+```
+autotopic evaluate artifacts/run1/model.joblib artifacts/run1/report.json independent-data artifacts/evaluation.json
+```
+
+The command checks that the model matches the training report, rejects identical file hashes found anywhere in the original dataset, rejects inspection issues and refuses to overwrite an existing report. It reports accuracy, per-class metrics and a confusion matrix. A matching hash does not make an untrusted model safe: only load trusted model and report files. A separate folder and an absence of exact matches do not prove independent collection, representative coverage, or absence of near-duplicates. Reports include data hashes and should be handled as potentially sensitive metadata. No release decision or real-world accuracy is implied.

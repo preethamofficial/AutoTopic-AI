@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 
-from .pipeline import inspect_dataset, train, predict
+from .pipeline import inspect_dataset, train, predict, evaluate
 from .control import Store, Settings, resources
 from .review import create_manifest
 
@@ -20,6 +20,11 @@ def main():
     infer = sub.add_parser("predict", help="Predict an image with a locally trained model")
     infer.add_argument("model", type=Path)
     infer.add_argument("image", type=Path)
+    evaluation = sub.add_parser("evaluate", help="Evaluate trusted model on separately supplied data")
+    evaluation.add_argument("model", type=Path)
+    evaluation.add_argument("training_report", type=Path)
+    evaluation.add_argument("dataset", type=Path)
+    evaluation.add_argument("output", type=Path)
     manifest = sub.add_parser("manifest", help="Record local dataset provenance and inspection")
     manifest.add_argument("dataset", type=Path)
     manifest.add_argument("output", type=Path)
@@ -47,6 +52,8 @@ def main():
             result = train(args.dataset, args.output, args.seed)
         elif args.command == "predict":
             result = predict(args.model, args.image)
+        elif args.command == "evaluate":
+            result = evaluate(args.model, args.training_report, args.dataset, args.output)
         elif args.command == "manifest":
             result = create_manifest(args.dataset, args.output, args.source, args.rights)
         elif args.command == "resources":

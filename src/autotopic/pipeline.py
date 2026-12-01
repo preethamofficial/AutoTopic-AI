@@ -16,6 +16,19 @@ from sklearn.preprocessing import StandardScaler
 
 Image.MAX_IMAGE_PIXELS = 40_000_000
 FORMATS = {"JPEG", "PNG", "WEBP", "BMP", "TIFF"}
+MAX_FILE_BYTES = 50 * 1024 * 1024
+
+
+def file_hash(path):
+    digest = hashlib.sha256()
+    size = 0
+    with Path(path).open("rb") as stream:
+        while block := stream.read(1024 * 1024):
+            size += len(block)
+            if size > MAX_FILE_BYTES:
+                raise ValueError("file exceeds 50 MiB limit")
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def features(path):
@@ -45,7 +58,7 @@ def inspect_dataset(root):
             if not path.is_file() or path.is_symlink():
                 continue
             try:
-                digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                digest = file_hash(path)
                 vector = features(path)
             except (OSError, ValueError, UnidentifiedImageError, Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
                 issues.append({"path": str(path.relative_to(root)), "reason": str(exc)})
@@ -80,6 +93,7 @@ def train(root, output, seed=42):
               "metrics": classification_report(labels[test_idx], predictions, labels=classes, output_dict=True, zero_division=0),
               "confusion_matrix": {"labels": classes, "values": confusion_matrix(labels[test_idx], predictions, labels=classes).tolist()},
               "test_hashes": [records[i][2] for i in test_idx],
+              "dataset_hashes": [r[2] for r in records],
               "limitations": ["Random holdout is not an independent real-world evaluation.", "Exact duplicates only; near duplicates and related groups may leak.", "Color baseline is not validated for safety-critical decisions."]}
     output = Path(output).resolve()
     root = Path(root).resolve()
@@ -89,6 +103,7 @@ def train(root, output, seed=42):
         raise ValueError("output already contains a model or report; choose a new directory")
     output.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, output / "model.joblib")
+    report["model_sha256"] = file_hash(output / "model.joblib")
     (output / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report
 
@@ -100,3 +115,46 @@ def predict(model_path, image_path):
     ranked = sorted(zip(model.classes_, probabilities), key=lambda item: item[1], reverse=True)
     return {"prediction": str(ranked[0][0]), "scores": {str(k): float(v) for k, v in ranked},
             "warning": "Scores are uncalibrated; unknown inputs are not detected."}
+
+
+def evaluate(model_path, training_report, dataset, output):
+    """Evaluate on a separately provided dataset, rejecting exact overlap.
+
+    The caller must ensure model and report are a matching trusted pair and that
+    the dataset is truly independent in origin. Exact hashes cannot prove this.
+    """
+    report = json.loads(Path(training_report).read_text(encoding="utf-8"))
+    if not isinstance(report.get("dataset_hashes"), list) or not report["dataset_hashes"]:
+        raise ValueError("training report lacks dataset hashes; retrain with this version")
+    if not report.get("model_sha256") or file_hash(model_path) != report["model_sha256"]:
+        raise ValueError("model does not match the training report")
+    records, inspection = inspect_dataset(dataset)
+    if not records or inspection["issues"]:
+        raise ValueError("evaluation data is empty or has inspection issues; resolve them first")
+    overlap = set(report["dataset_hashes"]) & {r[2] for r in records}
+    if overlap:
+        raise ValueError(f"evaluation data overlaps training dataset by {len(overlap)} exact file(s)")
+    # joblib artifacts must be trusted; loading them can execute arbitrary code.
+    model = joblib.load(model_path)
+    classes = [str(c) for c in model.classes_]
+    labels = [r[1] for r in records]
+    if set(labels) != set(classes):
+        raise ValueError("evaluation labels must match all model classes exactly")
+    predictions = model.predict(np.stack([r[3] for r in records]))
+    result = {"dataset": inspection, "count": len(records),
+              "accuracy": float(accuracy_score(labels, predictions)),
+              "metrics": classification_report(labels, predictions, labels=classes, output_dict=True, zero_division=0),
+              "confusion_matrix": {"labels": classes, "values": confusion_matrix(labels, predictions, labels=classes).tolist()},
+              "dataset_hashes": [r[2] for r in records],
+              "limitations": ["Separate provenance and representativeness are not verified.",
+                              "Exact hashes cannot detect near-duplicates, related groups or leakage.",
+                              "Confidence calibration, uncertainty, unknown inputs and distribution shift are not evaluated.",
+                              "No release decision or safety claim is made."]}
+    output = Path(output).resolve()
+    root = Path(dataset).resolve()
+    if output == root or root in output.parents:
+        raise ValueError("evaluation report must be outside the dataset")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("x", encoding="utf-8") as stream:
+        json.dump(result, stream, indent=2)
+    return result
