@@ -1,0 +1,3 @@
+# Repository instructions
+
+Preserve unrelated work and inspect repository state before changes. Follow the roadmap and document evidence and incomplete work in PROGRESS.md. Default to local-first, FREE_ONLY and zero external API spend; do not activate billing, paid services, transmit private data, publish services or delete user data without explicit authorization. Treat downloaded data and model artifacts as untrusted. Never execute generated shell commands without deterministic validation. Do not claim independent accuracy, GPU support, safety, recovery or phase completion without actual evidence. Run focused tests and report failures. Keep real datasets, secrets and generated artifacts out of version control unless explicitly authorized.

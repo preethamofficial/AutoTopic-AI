@@ -1,0 +1,5 @@
+# Security and privacy
+
+Treat datasets, archives, model files, metadata, prompts and provider responses as untrusted. Current prototype is for trusted local use, not an exposed service. Joblib uses pickle and loading an untrusted model can execute code ([scikit-learn guidance](https://scikit-learn.org/stable/model_persistence.html)). Never load unknown model files. Image decoding can consume significant resources; the current checks do not constitute a complete upload sandbox.
+
+Before network or multi-user use, implement authentication and authorization, loopback-by-default service binding, resource and upload limits, archive traversal and decompression protections, path containment, dependency scanning, secret redaction, retention controls, immutable audit logs and data deletion procedures. Review model and dataset licenses and privacy. Do not send private data externally without approval. Security incidents should be reported privately to the repository owner; do not post secrets or private data in public issues. No dedicated private reporting channel has yet been configured.
