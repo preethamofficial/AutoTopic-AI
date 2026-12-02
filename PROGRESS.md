@@ -45,3 +45,7 @@ Inspection now distinguishes exact duplicate images with conflicting class label
 ## P04 increment — 2026-12-02
 
 Added read-only comparison of a local dataset to its recorded manifest, exposed as `autotopic manifest-verify DATASET MANIFEST`. Eleven tests passed on Windows with synthetic fixtures. This compares usable samples and inspection results; it cannot verify rights or every change to excluded files. Source rights remain user assertions. Remote discovery/download, resumable transfers, vetted source integrations and network-policy integration are absent; P04 is incomplete.
+
+## P05 increment — 2026-12-02
+
+Added a persisted append-only review decision history with quarantine, retain and reopen choices and required rationale. Twelve tests passed on Windows using generated fixtures, including persistence and reopening a decision. Quarantine is a designation only: it does not move files or exclude them from training. The log is not yet connected to inspection, CLI, interactive review or dataset versioning; issue identity and tamper resistance are not established. Near-duplicate detection and an operational, reversible quarantine workflow are absent. P05 remains incomplete.
