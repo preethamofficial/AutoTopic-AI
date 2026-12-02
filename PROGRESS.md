@@ -61,3 +61,7 @@ Curated snapshot creation now rejects an unknown project before writing output. 
 ## Configuration increment — 2026-12-02
 
 Added strict persistent local configuration and CLI commands `config-show` and `config-set`. Defaults remain FREE_ONLY and zero INR; unsupported modes and nonzero budgets are rejected. Fifteen tests passed on Windows using synthetic fixtures. Stored settings are not yet wired into all execution paths or an OS network boundary. P01–P13 remain subject to the earlier incomplete gates and actual acceptance evidence.
+
+## Inspection execution increment — 2026-12-02
+
+`run-inspection DATABASE PROJECT DATASET` executes one local inspection for a READY project and records RUNNING then SUCCEEDED or FAILED using revision checks. SUCCEEDED here describes only the inspection, not a trained model or full project acceptance. Stored configuration is checked at entry. Sixteen tests passed on Windows using synthetic fixtures, including success and failure persistence. A hard process interruption can leave RUNNING; retries, cancellation of active computation, restart recovery and execution of saved multi-step plans are not implemented. P02 remains incomplete.

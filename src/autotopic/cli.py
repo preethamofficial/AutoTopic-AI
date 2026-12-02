@@ -9,6 +9,7 @@ from .review import create_manifest, verify_manifest
 from .curation import decide, materialize
 from .review_log import ReviewLog
 from .configuration import ConfigStore
+from .runner import run_inspection
 
 
 def main():
@@ -59,6 +60,10 @@ def main():
     configset.add_argument("database", type=Path)
     configset.add_argument("--mode", choices=("FREE_ONLY", "OFFLINE_LOCAL"), required=True)
     configset.add_argument("--compute", choices=("AUTO", "CPU"), default="AUTO")
+    run = sub.add_parser("run-inspection", help="Run a local inspection with project state")
+    run.add_argument("database", type=Path)
+    run.add_argument("project")
+    run.add_argument("dataset", type=Path)
     sub.add_parser("resources", help="Show selected compute")
     create = sub.add_parser("project-create", help="Create a persistent project specification")
     create.add_argument("database", type=Path)
@@ -101,6 +106,8 @@ def main():
             config = ConfigStore(args.database)
             settings = config.get() if args.command == "config-show" else config.save({"mode": args.mode, "compute": args.compute, "max_external_inr": 0})
             result = {"mode": settings.mode.value, "compute": settings.compute, "max_external_inr": settings.max_external_inr}
+        elif args.command == "run-inspection":
+            result = run_inspection(args.database, args.project, args.dataset)
         elif args.command == "resources":
             result = {"settings": {"mode": Settings().mode.value, "compute": Settings().compute,
                                     "max_external_inr": Settings().max_external_inr}, **resources()}
