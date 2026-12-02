@@ -8,6 +8,7 @@ from .control import Store, Settings, resources, authorize_provider
 from .review import create_manifest, verify_manifest
 from .curation import decide, materialize
 from .review_log import ReviewLog
+from .configuration import ConfigStore
 
 
 def main():
@@ -52,6 +53,12 @@ def main():
     curated.add_argument("project")
     curated.add_argument("--source", required=True)
     curated.add_argument("--rights", required=True)
+    config = sub.add_parser("config-show")
+    config.add_argument("database", type=Path)
+    configset = sub.add_parser("config-set")
+    configset.add_argument("database", type=Path)
+    configset.add_argument("--mode", choices=("FREE_ONLY", "OFFLINE_LOCAL"), required=True)
+    configset.add_argument("--compute", choices=("AUTO", "CPU"), default="AUTO")
     sub.add_parser("resources", help="Show selected compute")
     create = sub.add_parser("project-create", help="Create a persistent project specification")
     create.add_argument("database", type=Path)
@@ -90,6 +97,10 @@ def main():
             result = ReviewLog(args.database).list(args.project)
         elif args.command == "curate":
             result = materialize(args.dataset, args.output, args.database, args.project, args.source, args.rights)
+        elif args.command in {"config-show", "config-set"}:
+            config = ConfigStore(args.database)
+            settings = config.get() if args.command == "config-show" else config.save({"mode": args.mode, "compute": args.compute, "max_external_inr": 0})
+            result = {"mode": settings.mode.value, "compute": settings.compute, "max_external_inr": settings.max_external_inr}
         elif args.command == "resources":
             result = {"settings": {"mode": Settings().mode.value, "compute": Settings().compute,
                                     "max_external_inr": Settings().max_external_inr}, **resources()}

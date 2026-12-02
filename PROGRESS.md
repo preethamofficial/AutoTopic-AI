@@ -57,3 +57,7 @@ Connected inspection issues to review decisions via CLI, added persisted review 
 ## Follow-up validation — 2026-12-02
 
 Curated snapshot creation now rejects an unknown project before writing output. Fourteen tests passed on Windows with synthetic fixtures. The roadmap remains incomplete; earlier recorded limitations still apply.
+
+## Configuration increment — 2026-12-02
+
+Added strict persistent local configuration and CLI commands `config-show` and `config-set`. Defaults remain FREE_ONLY and zero INR; unsupported modes and nonzero budgets are rejected. Fifteen tests passed on Windows using synthetic fixtures. Stored settings are not yet wired into all execution paths or an OS network boundary. P01–P13 remain subject to the earlier incomplete gates and actual acceptance evidence.
