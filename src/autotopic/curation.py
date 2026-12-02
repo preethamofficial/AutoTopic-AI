@@ -26,7 +26,9 @@ def materialize(dataset, output, database, project, source, rights):
     if target.exists():
         raise FileExistsError('output already exists')
     records, inspection = inspect_dataset(root)
-    decisions = ReviewLog(database).list(project)
+    log = ReviewLog(database)
+    log.store.get(project)  # Reject unknown project IDs before creating output.
+    decisions = log.list(project)
     latest = {}
     for entry in decisions:
         issue = entry['issue']

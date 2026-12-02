@@ -53,3 +53,7 @@ Added a persisted append-only review decision history with quarantine, retain an
 ## P04/P05 local workflow increment — 2026-12-02
 
 Connected inspection issues to review decisions via CLI, added persisted review history and creation of a separate curated snapshot with a manifest and copy-integrity checks. Thirteen tests passed on Windows with synthetic fixtures, including source preservation and snapshot verification. This is a local-only workflow: external source connectors, resumable acquisition, independently verified rights, near-duplicate analysis, fully interactive review, and integrated training against review state remain incomplete. Review choices for invalid or duplicate files do not override safety exclusion. Earlier P01–P03 gaps remain open. Do not claim these phases are complete.
+
+## Follow-up validation — 2026-12-02
+
+Curated snapshot creation now rejects an unknown project before writing output. Fourteen tests passed on Windows with synthetic fixtures. The roadmap remains incomplete; earlier recorded limitations still apply.

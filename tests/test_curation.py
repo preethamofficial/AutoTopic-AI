@@ -25,3 +25,13 @@ class CurationTests(unittest.TestCase):
             self.assertTrue(verify_manifest(output, Path(tmp) / 'clean.manifest.json')['matches'])
             with self.assertRaises(FileExistsError):
                 materialize(root, output, db, project, 'local', 'owner permission')
+
+    def test_unknown_project_does_not_create_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / 'source'
+            (root / 'glass').mkdir(parents=True)
+            Image.new('RGB', (8, 8), 'red').save(root / 'glass' / 'image.png')
+            output = Path(tmp) / 'output'
+            with self.assertRaisesRegex(ValueError, 'project not found'):
+                materialize(root, output, Path(tmp) / 'state.sqlite', 'missing', 'local', 'owner permission')
+            self.assertFalse(output.exists())
