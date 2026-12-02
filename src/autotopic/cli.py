@@ -4,8 +4,12 @@ import sys
 from pathlib import Path
 
 from .pipeline import inspect_dataset, train, predict, evaluate
-from .control import Store, Settings, resources
-from .review import create_manifest
+from .control import Store, Settings, resources, authorize_provider
+from .review import create_manifest, verify_manifest
+from .curation import decide, decide_sample, materialize
+from .review_log import ReviewLog
+from .configuration import ConfigStore
+from .runner import run_inspection
 
 
 def main():
@@ -30,6 +34,43 @@ def main():
     manifest.add_argument("output", type=Path)
     manifest.add_argument("--source", required=True)
     manifest.add_argument("--rights", required=True)
+    verify = sub.add_parser("manifest-verify", help="Compare a local dataset with a manifest")
+    verify.add_argument("dataset", type=Path)
+    verify.add_argument("manifest", type=Path)
+    decision = sub.add_parser("review-decide", help="Record a decision for an inspected issue index")
+    decision.add_argument("dataset", type=Path)
+    decision.add_argument("database", type=Path)
+    decision.add_argument("project")
+    decision.add_argument("issue_index", type=int)
+    decision.add_argument("decision", choices=("quarantine", "retain", "reopen"))
+    decision.add_argument("--rationale", required=True)
+    sample = sub.add_parser("review-sample", help="Review a usable image by its dataset-relative path")
+    sample.add_argument("dataset", type=Path)
+    sample.add_argument("database", type=Path)
+    sample.add_argument("project")
+    sample.add_argument("path")
+    sample.add_argument("decision", choices=("quarantine", "retain", "reopen"))
+    sample.add_argument("--rationale", required=True)
+    history = sub.add_parser("review-history")
+    history.add_argument("database", type=Path)
+    history.add_argument("project")
+    curated = sub.add_parser("curate", help="Copy validated data to a new reviewed snapshot")
+    curated.add_argument("dataset", type=Path)
+    curated.add_argument("output", type=Path)
+    curated.add_argument("database", type=Path)
+    curated.add_argument("project")
+    curated.add_argument("--source", required=True)
+    curated.add_argument("--rights", required=True)
+    config = sub.add_parser("config-show")
+    config.add_argument("database", type=Path)
+    configset = sub.add_parser("config-set")
+    configset.add_argument("database", type=Path)
+    configset.add_argument("--mode", choices=("FREE_ONLY", "OFFLINE_LOCAL"), required=True)
+    configset.add_argument("--compute", choices=("AUTO", "CPU"), default="AUTO")
+    run = sub.add_parser("run-inspection", help="Run a local inspection with project state")
+    run.add_argument("database", type=Path)
+    run.add_argument("project")
+    run.add_argument("dataset", type=Path)
     sub.add_parser("resources", help="Show selected compute")
     create = sub.add_parser("project-create", help="Create a persistent project specification")
     create.add_argument("database", type=Path)
@@ -46,6 +87,8 @@ def main():
     change.add_argument("--revision", type=int, required=True)
     args = parser.parse_args()
     try:
+        # All currently implemented commands are local; external providers are denied.
+        authorize_provider(Settings(), "local")
         if args.command == "inspect":
             result = inspect_dataset(args.dataset)[1]
         elif args.command == "train":
@@ -56,6 +99,24 @@ def main():
             result = evaluate(args.model, args.training_report, args.dataset, args.output)
         elif args.command == "manifest":
             result = create_manifest(args.dataset, args.output, args.source, args.rights)
+        elif args.command == "manifest-verify":
+            result = verify_manifest(args.dataset, args.manifest)
+            print(json.dumps(result, indent=2))
+            return 0 if result["matches"] else 1
+        elif args.command == "review-decide":
+            result = {"decision_id": decide(args.dataset, args.database, args.project, args.issue_index, args.decision, args.rationale)}
+        elif args.command == "review-sample":
+            result = {"decision_id": decide_sample(args.dataset, args.database, args.project, args.path, args.decision, args.rationale)}
+        elif args.command == "review-history":
+            result = ReviewLog(args.database).list(args.project)
+        elif args.command == "curate":
+            result = materialize(args.dataset, args.output, args.database, args.project, args.source, args.rights)
+        elif args.command in {"config-show", "config-set"}:
+            config = ConfigStore(args.database)
+            settings = config.get() if args.command == "config-show" else config.save({"mode": args.mode, "compute": args.compute, "max_external_inr": 0})
+            result = {"mode": settings.mode.value, "compute": settings.compute, "max_external_inr": settings.max_external_inr}
+        elif args.command == "run-inspection":
+            result = run_inspection(args.database, args.project, args.dataset)
         elif args.command == "resources":
             result = {"settings": {"mode": Settings().mode.value, "compute": Settings().compute,
                                     "max_external_inr": Settings().max_external_inr}, **resources()}
@@ -67,7 +128,7 @@ def main():
         else:
             result = Store(args.database).transition(args.id, args.state, args.revision)
         print(json.dumps(result, indent=2))
-    except (ValueError, OSError) as exc:
+    except (ValueError, OSError, PermissionError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
     return 0

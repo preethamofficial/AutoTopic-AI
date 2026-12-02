@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from autotopic.control import Mode, Settings, Store
+from autotopic.control import Mode, Settings, Store, authorize_provider, resources
 from autotopic.review import create_manifest
 
 class ControlTests(unittest.TestCase):
@@ -13,6 +13,18 @@ class ControlTests(unittest.TestCase):
                 policy.authorize("network")
         with self.assertRaises(ValueError):
             Settings(max_external_inr=1)
+
+    def test_provider_registry_is_default_deny(self):
+        self.assertFalse(authorize_provider(Settings(), "local")["external"])
+        for name in ("unknown", "huggingface", ""):
+            with self.assertRaises(PermissionError):
+                authorize_provider(Settings(), name)
+        with self.assertRaises(TypeError):
+            authorize_provider(None, "local")
+        for value in (False, 0.0, "0", 1):
+            with self.assertRaises(ValueError):
+                Settings(max_external_inr=value)
+        self.assertEqual(resources()["selected_compute"], "CPU")
 
     def test_state_persists_and_prevents_invalid_or_stale_updates(self):
         with tempfile.TemporaryDirectory() as tmp:

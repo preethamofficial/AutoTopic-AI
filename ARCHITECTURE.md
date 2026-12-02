@@ -8,4 +8,4 @@ Contracts to implement: versioned ProjectSpec, DatasetManifest (rights, provenan
 
 Security boundaries: bind local service to loopback by default; validate paths and upload sizes, contain archives, reject malicious images; never deserialize untrusted joblib; redact secrets; require explicit approval for external data transfer, spending, destructive actions and publication. A human-approved, tested rollback precedes any release promotion. No autonomous source-code rewriting.
 
-Current implementation is only CLI + sklearn image baseline and JSON report; none of the proposed state, API, review, recovery or governance infrastructure exists yet.
+Current implementation includes the CLI, sklearn baseline, separate evaluation, a limited local operation policy, SQLite project state and dataset manifests. These are partial prototypes; a worker, API, interactive review, recovery and application-wide governance do not yet exist.
