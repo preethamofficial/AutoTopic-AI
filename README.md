@@ -6,7 +6,7 @@ A local-first machine-learning project, beginning with an image-classification b
 
 Python 3.11+ is required. In a virtual environment, run `pip install -e .`. Dependencies are open source; installation may require internet access. Training and inference make no network calls and incur no API charges. Compute is CPU for this baseline.
 
-Organize your own images as `dataset/class-name/image.jpg`, with at least five unique, valid images per class and at least two classes. Use data you have permission to use. Keep a separate, representative dataset for independent evaluation; this baseline does not yet support that evaluation.
+Organize your own images as `dataset/class-name/image.jpg`, with at least five unique, valid images per class and at least two classes. Use data you have permission to use. Keep a separate, representative dataset for independent evaluation; the separate evaluation command below can measure it, subject to the limitations described there.
 
 ```
 autotopic inspect dataset
@@ -35,3 +35,7 @@ autotopic evaluate artifacts/run1/model.joblib artifacts/run1/report.json indepe
 ```
 
 The command checks that the model matches the training report, rejects identical file hashes found anywhere in the original dataset, rejects inspection issues and refuses to overwrite an existing report. It reports accuracy, per-class metrics and a confusion matrix. A matching hash does not make an untrusted model safe: only load trusted model and report files. A separate folder and an absence of exact matches do not prove independent collection, representative coverage, or absence of near-duplicates. Reports include data hashes and should be handled as potentially sensitive metadata. No release decision or real-world accuracy is implied.
+
+## P00 environment check
+
+From the repository root, `python scripts/check_environment.py` checks the Python version, declared direct dependency versions and free disk without making network calls. It does not install packages, verify GPU capability, check vulnerabilities or prove a reproducible environment. For tests without installing the package, set `PYTHONPATH` to `src` (PowerShell: `$env:PYTHONPATH="src"`) and run `python -m unittest discover -s tests -v`. See [P00 verification](docs/progress/p00-verification.md) and [threat model](docs/threat-model.md).

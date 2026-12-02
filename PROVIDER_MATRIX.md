@@ -14,3 +14,5 @@ Reviewed 2026-12-01 using official documentation. This is a planning review, not
 | MLflow | Proposed local experiment tracking, not integrated | [Self-hosting](https://mlflow.org/docs/latest/self-hosting/) supports local SQLite; secure any server and restrict network exposure. |
 
 No provider is enabled solely because a key exists. Verify pricing, authentication, quotas, rate limits, privacy, commercial permissions, data residency, model licensing and automatic billing against official current terms before integration. No public hosting or private-data transmission is authorized by this matrix.
+
+GitHub Actions: [official billing documentation](https://docs.github.com/en/billing/concepts/product-billing/github-actions) states standard hosted runners are free for public repositories; private usage and other services can incur charges. Repository/account status, limits and billing are not verified; no workflow is enabled by this assessment.
