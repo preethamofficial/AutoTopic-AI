@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .pipeline import inspect_dataset, train, predict, evaluate
 from .control import Store, Settings, resources, authorize_provider
-from .review import create_manifest
+from .review import create_manifest, verify_manifest
 
 
 def main():
@@ -30,6 +30,9 @@ def main():
     manifest.add_argument("output", type=Path)
     manifest.add_argument("--source", required=True)
     manifest.add_argument("--rights", required=True)
+    verify = sub.add_parser("manifest-verify", help="Compare a local dataset with a manifest")
+    verify.add_argument("dataset", type=Path)
+    verify.add_argument("manifest", type=Path)
     sub.add_parser("resources", help="Show selected compute")
     create = sub.add_parser("project-create", help="Create a persistent project specification")
     create.add_argument("database", type=Path)
@@ -58,6 +61,10 @@ def main():
             result = evaluate(args.model, args.training_report, args.dataset, args.output)
         elif args.command == "manifest":
             result = create_manifest(args.dataset, args.output, args.source, args.rights)
+        elif args.command == "manifest-verify":
+            result = verify_manifest(args.dataset, args.manifest)
+            print(json.dumps(result, indent=2))
+            return 0 if result["matches"] else 1
         elif args.command == "resources":
             result = {"settings": {"mode": Settings().mode.value, "compute": Settings().compute,
                                     "max_external_inr": Settings().max_external_inr}, **resources()}

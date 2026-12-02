@@ -41,3 +41,7 @@ Added allowlisted workflow plans, bounded attempt configuration, transactional p
 ## P03 increment — 2026-12-02
 
 Inspection now distinguishes exact duplicate images with conflicting class labels; training refuses such data without changing the originals. Ten tests passed on Windows with generated fixtures, including the conflict case. P03 remains incomplete: no authorized representative real waste dataset was provided, no reproducible real-data run or measured real-world performance exists, and dataset rights and intended-use acceptance criteria remain unverified. Existing random holdout scores are development measurements only.
+
+## P04 increment — 2026-12-02
+
+Added read-only comparison of a local dataset to its recorded manifest, exposed as `autotopic manifest-verify DATASET MANIFEST`. Eleven tests passed on Windows with synthetic fixtures. This compares usable samples and inspection results; it cannot verify rights or every change to excluded files. Source rights remain user assertions. Remote discovery/download, resumable transfers, vetted source integrations and network-policy integration are absent; P04 is incomplete.
