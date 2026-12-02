@@ -64,9 +64,11 @@ def inspect_dataset(root):
                 issues.append({"path": str(path.relative_to(root)), "reason": str(exc)})
                 continue
             if digest in hashes:
-                issues.append({"path": str(path.relative_to(root)), "reason": "exact duplicate", "original": hashes[digest]})
+                original, original_label = hashes[digest]
+                reason = "conflicting labels for exact duplicate" if original_label != folder.name else "exact duplicate"
+                issues.append({"path": str(path.relative_to(root)), "reason": reason, "original": original})
                 continue
-            hashes[digest] = str(path.relative_to(root))
+            hashes[digest] = (str(path.relative_to(root)), folder.name)
             records.append((str(path), folder.name, digest, vector))
     counts = dict(sorted(Counter(row[1] for row in records).items()))
     return records, {"classes": counts, "usable_images": len(records), "issues": issues,
@@ -75,6 +77,8 @@ def inspect_dataset(root):
 
 def train(root, output, seed=42):
     records, inspection = inspect_dataset(root)
+    if any(issue["reason"] == "conflicting labels for exact duplicate" for issue in inspection["issues"]):
+        raise ValueError("dataset has exact duplicates with conflicting labels; resolve before training")
     counts = inspection["classes"]
     if len(counts) < 2 or min(counts.values(), default=0) < 5:
         raise ValueError("at least two classes with five unique valid images each are required")

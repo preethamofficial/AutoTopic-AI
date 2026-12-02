@@ -37,3 +37,7 @@ P01 remains incomplete: configuration is not a full persisted typed configuratio
 ## P02 increment — 2026-12-02
 
 Added allowlisted workflow plans, bounded attempt configuration, transactional plan creation with an audit event, and persistence across reopening. Nine tests passed on Windows with synthetic fixtures. Plans describe intent only: there is no job runner, active-job cancellation, retry execution or crash recovery. P02 is incomplete. P01 remains incomplete as documented above.
+
+## P03 increment — 2026-12-02
+
+Inspection now distinguishes exact duplicate images with conflicting class labels; training refuses such data without changing the originals. Ten tests passed on Windows with generated fixtures, including the conflict case. P03 remains incomplete: no authorized representative real waste dataset was provided, no reproducible real-data run or measured real-world performance exists, and dataset rights and intended-use acceptance criteria remain unverified. Existing random holdout scores are development measurements only.

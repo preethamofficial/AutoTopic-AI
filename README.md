@@ -41,3 +41,5 @@ The command checks that the model matches the training report, rejects identical
 From the repository root, `python scripts/check_environment.py` checks the Python version, declared direct dependency versions and free disk without making network calls. It does not install packages, verify GPU capability, check vulnerabilities or prove a reproducible environment. For tests without installing the package, set `PYTHONPATH` to `src` (PowerShell: `$env:PYTHONPATH="src"`) and run `python -m unittest discover -s tests -v`. See [P00 verification](docs/progress/p00-verification.md) and [threat model](docs/threat-model.md).
 
 The P01 local provider registry only permits the built-in local provider; unrecognized providers are denied. This is an application-level check, not a network firewall or guarantee about dependencies. The current baseline selects CPU and does not detect GPUs. See PROGRESS.md for remaining P01 work.
+
+Training refuses exact duplicate images assigned to different classes. Resolve those label conflicts before training; source images are not changed by inspection.
