@@ -65,3 +65,7 @@ Added strict persistent local configuration and CLI commands `config-show` and `
 ## Inspection execution increment — 2026-12-02
 
 `run-inspection DATABASE PROJECT DATASET` executes one local inspection for a READY project and records RUNNING then SUCCEEDED or FAILED using revision checks. SUCCEEDED here describes only the inspection, not a trained model or full project acceptance. Stored configuration is checked at entry. Sixteen tests passed on Windows using synthetic fixtures, including success and failure persistence. A hard process interruption can leave RUNNING; retries, cancellation of active computation, restart recovery and execution of saved multi-step plans are not implemented. P02 remains incomplete.
+
+## Review workflow correction — 2026-12-02
+
+A usable image can now be reviewed by relative path, quarantined from curated copies, reopened without release, and explicitly retained after review. Decisions are tied to the source path and hash. Seventeen tests passed on Windows using generated fixtures. The complete roadmap remains unfinished; P02 execution and recovery, remote acquisition, near-duplicate detection, model acceptance, application, monitoring, recovery, tabular adapters and release gates remain open.

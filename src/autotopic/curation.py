@@ -18,6 +18,19 @@ def decide(dataset, database, project, issue_index, decision, rationale):
     return ReviewLog(database).record(project, issue, decision, rationale)
 
 
+def decide_sample(dataset, database, project, relative_path, decision, rationale):
+    """Review an inspected usable sample by path and bind the decision to its hash."""
+    root = Path(dataset).resolve()
+    records, _ = inspect_dataset(root)
+    matches = [(path, digest) for path, _, digest, _ in records
+               if str(Path(path).relative_to(root)) == relative_path]
+    if len(matches) != 1:
+        raise ValueError('sample is not a currently usable inspected image')
+    issue = {'path': relative_path, 'reason': 'manual sample review',
+             'sha256': matches[0][1], 'dataset': str(root)}
+    return ReviewLog(database).record(project, issue, decision, rationale)
+
+
 def materialize(dataset, output, database, project, source, rights):
     root = Path(dataset).resolve()
     target = Path(output).resolve()
@@ -39,7 +52,7 @@ def materialize(dataset, output, database, project, source, rights):
     approved = []
     for path, label, digest, _ in records:
         relative = str(Path(path).relative_to(root))
-        if latest.get((relative, digest)) != 'quarantine':
+        if latest.get((relative, digest)) not in {'quarantine', 'reopen'}:
             approved.append((Path(path), Path(relative), digest))
     if not approved:
         raise ValueError('no usable records to materialize')

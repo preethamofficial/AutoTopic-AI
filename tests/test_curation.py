@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from PIL import Image
 from autotopic.control import Store
-from autotopic.curation import decide, materialize
+from autotopic.curation import decide, decide_sample, materialize
 from autotopic.review import verify_manifest
 
 class CurationTests(unittest.TestCase):
@@ -35,3 +35,28 @@ class CurationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'project not found'):
                 materialize(root, output, Path(tmp) / 'state.sqlite', 'missing', 'local', 'owner permission')
             self.assertFalse(output.exists())
+
+    def test_quarantine_and_reopen_usable_sample(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / 'source'
+            (root / 'glass').mkdir(parents=True)
+            for name, color in [('a.png', 'red'), ('b.png', 'blue')]:
+                Image.new('RGB', (8, 8), color).save(root / 'glass' / name)
+            db = Path(tmp) / 'state.sqlite'
+            project = Store(db).create({'objective':'sort','intended_use':'review','task':'image_classification'})
+            relative = str(Path('glass') / 'a.png')
+            decide_sample(root, db, project, relative, 'quarantine', 'needs review')
+            first = Path(tmp) / 'first'
+            materialize(root, first, db, project, 'local', 'owner permission')
+            self.assertFalse((first / relative).exists())
+            self.assertTrue((root / relative).exists())
+            decide_sample(root, db, project, relative, 'reopen', 'review again')
+            second = Path(tmp) / 'second'
+            materialize(root, second, db, project, 'local', 'owner permission')
+            self.assertFalse((second / relative).exists())
+            decide_sample(root, db, project, relative, 'retain', 'review completed')
+            third = Path(tmp) / 'third'
+            materialize(root, third, db, project, 'local', 'owner permission')
+            self.assertTrue((third / relative).exists())
+            with self.assertRaises(ValueError):
+                decide_sample(root, db, project, '../outside', 'quarantine', 'bad path')

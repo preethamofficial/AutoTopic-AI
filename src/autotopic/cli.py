@@ -6,7 +6,7 @@ from pathlib import Path
 from .pipeline import inspect_dataset, train, predict, evaluate
 from .control import Store, Settings, resources, authorize_provider
 from .review import create_manifest, verify_manifest
-from .curation import decide, materialize
+from .curation import decide, decide_sample, materialize
 from .review_log import ReviewLog
 from .configuration import ConfigStore
 from .runner import run_inspection
@@ -44,6 +44,13 @@ def main():
     decision.add_argument("issue_index", type=int)
     decision.add_argument("decision", choices=("quarantine", "retain", "reopen"))
     decision.add_argument("--rationale", required=True)
+    sample = sub.add_parser("review-sample", help="Review a usable image by its dataset-relative path")
+    sample.add_argument("dataset", type=Path)
+    sample.add_argument("database", type=Path)
+    sample.add_argument("project")
+    sample.add_argument("path")
+    sample.add_argument("decision", choices=("quarantine", "retain", "reopen"))
+    sample.add_argument("--rationale", required=True)
     history = sub.add_parser("review-history")
     history.add_argument("database", type=Path)
     history.add_argument("project")
@@ -98,6 +105,8 @@ def main():
             return 0 if result["matches"] else 1
         elif args.command == "review-decide":
             result = {"decision_id": decide(args.dataset, args.database, args.project, args.issue_index, args.decision, args.rationale)}
+        elif args.command == "review-sample":
+            result = {"decision_id": decide_sample(args.dataset, args.database, args.project, args.path, args.decision, args.rationale)}
         elif args.command == "review-history":
             result = ReviewLog(args.database).list(args.project)
         elif args.command == "curate":
