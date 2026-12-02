@@ -24,7 +24,7 @@ class Settings:
     def __post_init__(self):
         if not isinstance(self.mode, Mode):
             raise ValueError("unsupported execution mode")
-        if self.compute not in {"AUTO", "CPU"} or self.max_external_inr != 0:
+        if self.compute not in {"AUTO", "CPU"} or type(self.max_external_inr) is not int or self.max_external_inr != 0:
             raise ValueError("only AUTO/CPU and zero external spending are supported")
 
     def authorize(self, operation):
@@ -33,9 +33,23 @@ class Settings:
             raise PermissionError("operation is not an approved local operation")
 
 
+# This registry is intentionally closed: a provider is never enabled by a key.
+PROVIDERS = {"local": {"operation": "local_compute", "external": False}}
+
+def authorize_provider(settings, name):
+    if not isinstance(settings, Settings):
+        raise TypeError("validated settings required")
+    provider = PROVIDERS.get(name)
+    if provider is None:
+        raise PermissionError("provider is not approved")
+    settings.authorize(provider["operation"])
+    return dict(provider)
+
+
 def resources():
     result = {"logical_cpus": os.cpu_count(), "selected_compute": "CPU",
-              "reason": "the current scikit-learn baseline supports CPU only"}
+              "reason": "the current scikit-learn baseline supports CPU only",
+              "gpu_status": "not checked; no GPU execution adapter is implemented"}
     return result
 
 

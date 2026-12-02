@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 from .pipeline import inspect_dataset, train, predict, evaluate
-from .control import Store, Settings, resources
+from .control import Store, Settings, resources, authorize_provider
 from .review import create_manifest
 
 
@@ -46,6 +46,8 @@ def main():
     change.add_argument("--revision", type=int, required=True)
     args = parser.parse_args()
     try:
+        # All currently implemented commands are local; external providers are denied.
+        authorize_provider(Settings(), "local")
         if args.command == "inspect":
             result = inspect_dataset(args.dataset)[1]
         elif args.command == "train":
@@ -67,7 +69,7 @@ def main():
         else:
             result = Store(args.database).transition(args.id, args.state, args.revision)
         print(json.dumps(result, indent=2))
-    except (ValueError, OSError) as exc:
+    except (ValueError, OSError, PermissionError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
     return 0
