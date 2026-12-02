@@ -43,3 +43,7 @@ From the repository root, `python scripts/check_environment.py` checks the Pytho
 The P01 local provider registry only permits the built-in local provider; unrecognized providers are denied. This is an application-level check, not a network firewall or guarantee about dependencies. The current baseline selects CPU and does not detect GPUs. See PROGRESS.md for remaining P01 work.
 
 Training refuses exact duplicate images assigned to different classes. Resolve those label conflicts before training; source images are not changed by inspection.
+
+## Local review and curated snapshots
+
+Inspect first with `autotopic inspect DATASET`. Issue indexes are zero-based in the returned issues list. Record a decision with `autotopic review-decide DATASET STATE.sqlite PROJECT_ID INDEX quarantine --rationale "reason"`; inspect again before deciding because indexes can change. `autotopic review-history STATE.sqlite PROJECT_ID` lists decisions. `autotopic curate DATASET NEW_DIRECTORY STATE.sqlite PROJECT_ID --source "local collection" --rights "owner permission"` copies validated unique images to a new directory and writes a sibling manifest. Original files are preserved; existing output is refused. Invalid and duplicate images are excluded even if a review says retain. Decisions are bound to a path, source directory and content hash; changed content requires a new review. Rights statements are not independently verified.

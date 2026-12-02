@@ -49,3 +49,7 @@ Added read-only comparison of a local dataset to its recorded manifest, exposed 
 ## P05 increment — 2026-12-02
 
 Added a persisted append-only review decision history with quarantine, retain and reopen choices and required rationale. Twelve tests passed on Windows using generated fixtures, including persistence and reopening a decision. Quarantine is a designation only: it does not move files or exclude them from training. The log is not yet connected to inspection, CLI, interactive review or dataset versioning; issue identity and tamper resistance are not established. Near-duplicate detection and an operational, reversible quarantine workflow are absent. P05 remains incomplete.
+
+## P04/P05 local workflow increment — 2026-12-02
+
+Connected inspection issues to review decisions via CLI, added persisted review history and creation of a separate curated snapshot with a manifest and copy-integrity checks. Thirteen tests passed on Windows with synthetic fixtures, including source preservation and snapshot verification. This is a local-only workflow: external source connectors, resumable acquisition, independently verified rights, near-duplicate analysis, fully interactive review, and integrated training against review state remain incomplete. Review choices for invalid or duplicate files do not override safety exclusion. Earlier P01–P03 gaps remain open. Do not claim these phases are complete.

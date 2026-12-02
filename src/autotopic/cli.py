@@ -6,6 +6,8 @@ from pathlib import Path
 from .pipeline import inspect_dataset, train, predict, evaluate
 from .control import Store, Settings, resources, authorize_provider
 from .review import create_manifest, verify_manifest
+from .curation import decide, materialize
+from .review_log import ReviewLog
 
 
 def main():
@@ -33,6 +35,23 @@ def main():
     verify = sub.add_parser("manifest-verify", help="Compare a local dataset with a manifest")
     verify.add_argument("dataset", type=Path)
     verify.add_argument("manifest", type=Path)
+    decision = sub.add_parser("review-decide", help="Record a decision for an inspected issue index")
+    decision.add_argument("dataset", type=Path)
+    decision.add_argument("database", type=Path)
+    decision.add_argument("project")
+    decision.add_argument("issue_index", type=int)
+    decision.add_argument("decision", choices=("quarantine", "retain", "reopen"))
+    decision.add_argument("--rationale", required=True)
+    history = sub.add_parser("review-history")
+    history.add_argument("database", type=Path)
+    history.add_argument("project")
+    curated = sub.add_parser("curate", help="Copy validated data to a new reviewed snapshot")
+    curated.add_argument("dataset", type=Path)
+    curated.add_argument("output", type=Path)
+    curated.add_argument("database", type=Path)
+    curated.add_argument("project")
+    curated.add_argument("--source", required=True)
+    curated.add_argument("--rights", required=True)
     sub.add_parser("resources", help="Show selected compute")
     create = sub.add_parser("project-create", help="Create a persistent project specification")
     create.add_argument("database", type=Path)
@@ -65,6 +84,12 @@ def main():
             result = verify_manifest(args.dataset, args.manifest)
             print(json.dumps(result, indent=2))
             return 0 if result["matches"] else 1
+        elif args.command == "review-decide":
+            result = {"decision_id": decide(args.dataset, args.database, args.project, args.issue_index, args.decision, args.rationale)}
+        elif args.command == "review-history":
+            result = ReviewLog(args.database).list(args.project)
+        elif args.command == "curate":
+            result = materialize(args.dataset, args.output, args.database, args.project, args.source, args.rights)
         elif args.command == "resources":
             result = {"settings": {"mode": Settings().mode.value, "compute": Settings().compute,
                                     "max_external_inr": Settings().max_external_inr}, **resources()}
