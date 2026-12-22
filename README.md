@@ -67,3 +67,7 @@ If inspection finds identical images with different class labels, curation stops
 ## Group-aware development splits
 
 Training and optimization accept an optional `--groups groups.csv`. The CSV must have exactly `path,group` headers and one row for every usable image, with paths relative to the dataset root using forward slashes. Give images of the same object, person, capture session or other related source the same group. The split keeps declared groups together and requires at least five groups per class; it fails if it cannot put every class in both partitions. Without this option, the existing random split is used. This does not detect missing relationships or establish independent evaluation; prepare group labels before model selection.
+
+## Local dashboard
+
+Install the project in a virtual environment, then run `autotopic dashboard STATE.sqlite`. Open `http://127.0.0.1:8787` on the same computer. The dashboard creates local image projects and inspection plans, queues and runs inspections, and displays summaries and up to 30 issues. For all issues use the CLI. The service binds to loopback and is intended for a trusted single-user machine; it has no user authentication and is not designed for public or multi-user hosting. Dataset paths must be accessible to the local process. Training, detailed review, prediction, model evaluation and deployment are not yet available in the dashboard. Install test dependencies with `pip install -e ".[test]"` to run the tests.

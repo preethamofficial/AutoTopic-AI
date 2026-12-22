@@ -29,13 +29,16 @@ class InspectionJobs:
         plan = validate_plan(PlanStore(self.database).get(project_id))
         if plan['steps'] != ['inspect']:
             raise ValueError('only a single inspect step is currently executable')
-        self.store.get(project_id)
         root = Path(dataset).resolve()
         if not root.is_dir():
             raise ValueError('dataset must be an existing directory')
         now = _now().isoformat()
         job_id = str(uuid.uuid4())
         with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            project = db.execute('SELECT state FROM projects WHERE id=?', (project_id,)).fetchone()
+            if project is None or project['state'] not in {'DRAFT', 'READY'}:
+                raise ValueError('project is not available for a new inspection')
             db.execute('INSERT INTO inspection_jobs(id,project_id,dataset,status,max_attempts,created_at,updated_at) VALUES(?,?,?,?,?,?,?)',
                        (job_id, project_id, str(root), 'QUEUED', plan['max_attempts'], now, now))
         return job_id

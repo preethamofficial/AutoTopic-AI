@@ -1,5 +1,6 @@
 """Validated, persisted workflow plans. Plans describe intent; they do not execute jobs."""
 import json
+import uuid
 from datetime import datetime, timezone
 
 from .control import Store
@@ -40,6 +41,19 @@ class PlanStore:
             db.execute("INSERT INTO plans VALUES(?,?,?)", (project_id, json.dumps(plan), now))
             db.execute("INSERT INTO events(project_id,event,detail,created_at) VALUES(?,?,?,?)", (project_id, "PLAN_CREATED", json.dumps(plan), now))
         return plan
+
+    def create_project(self, spec, plan):
+        """Create a project and initial plan together or leave neither behind."""
+        self.store.validate_spec(spec)
+        plan = validate_plan(plan)
+        identifier = str(uuid.uuid4())
+        now = datetime.now(timezone.utc).isoformat()
+        with self.store.connect() as db:
+            db.execute("INSERT INTO projects(id,spec,state,created_at) VALUES(?,?,?,?)", (identifier, json.dumps(spec), "DRAFT", now))
+            db.execute("INSERT INTO events(project_id,event,detail,created_at) VALUES(?,?,?,?)", (identifier, "CREATED", "{}", now))
+            db.execute("INSERT INTO plans(project_id,plan,created_at) VALUES(?,?,?)", (identifier, json.dumps(plan), now))
+            db.execute("INSERT INTO events(project_id,event,detail,created_at) VALUES(?,?,?,?)", (identifier, "PLAN_CREATED", json.dumps(plan), now))
+        return identifier
 
     def get(self, project_id):
         with self.store.connect() as db:
