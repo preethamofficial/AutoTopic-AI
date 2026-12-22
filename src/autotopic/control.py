@@ -90,7 +90,8 @@ class Store:
         finally:
             db.close()
 
-    def create(self, spec):
+    @staticmethod
+    def validate_spec(spec):
         if not isinstance(spec, dict):
             raise ValueError("specification must be an object")
         for key in ("objective", "intended_use", "task"):
@@ -98,6 +99,9 @@ class Store:
                 raise ValueError(f"{key} is required")
         if spec["task"] != "image_classification":
             raise ValueError("unsupported task; only image_classification is available")
+
+    def create(self, spec):
+        self.validate_spec(spec)
         identifier = str(uuid.uuid4())
         now = datetime.now(timezone.utc).isoformat()
         with self.connect() as db:

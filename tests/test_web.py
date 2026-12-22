@@ -1,0 +1,31 @@
+﻿import tempfile
+import unittest
+from pathlib import Path
+from fastapi.testclient import TestClient
+from autotopic.web import create_app
+
+class DashboardTests(unittest.TestCase):
+    def test_local_project_and_inspection_lifecycle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dataset = root / 'images'
+            dataset.mkdir()
+            client = TestClient(create_app(root / 'state.sqlite'), base_url='http://127.0.0.1:8787')
+            origin = {'Origin': 'http://127.0.0.1:8787'}
+            self.assertEqual(client.get('/').status_code, 200)
+            self.assertEqual(client.get('/static/app.js').status_code, 200)
+            project = client.post('/api/projects', headers=origin, json={'objective':'sort waste', 'intended_use':'human review'})
+            self.assertEqual(project.status_code, 201, project.text)
+            identifier = project.json()['id']
+            job = client.post('/api/jobs', headers=origin, json={'project_id':identifier, 'dataset':str(dataset)})
+            self.assertEqual(job.status_code, 201, job.text)
+            job_id = job.json()['id']
+            result = client.post(f'/api/jobs/{job_id}/run', headers=origin, json={})
+            self.assertEqual(result.status_code, 200, result.text)
+            self.assertEqual(result.json()['status'], 'SUCCEEDED')
+            self.assertEqual(result.json()['result']['usable_images'], 0)
+            overview = client.get('/api/overview').json()
+            self.assertEqual(overview['totals'], {'projects':1, 'jobs':1, 'complete':1})
+            self.assertEqual(client.post('/api/projects', json={'objective':'x', 'intended_use':'x'}).status_code, 403)
+            self.assertEqual(client.post('/api/projects', headers={'Origin':'https://example.com'}, json={'objective':'x','intended_use':'x'}).status_code, 403)
+            self.assertEqual(client.get('/api/overview', headers={'Host':'example.com'}).status_code, 403)
