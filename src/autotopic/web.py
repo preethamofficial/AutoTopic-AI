@@ -1,4 +1,5 @@
 ﻿"""Local-only dashboard API for projects and inspection jobs."""
+import ipaddress
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -35,12 +36,21 @@ def create_app(database):
 
     @app.middleware('http')
     async def local_origin(request: Request, call_next):
+        try:
+            peer = ipaddress.ip_address(request.client.host) if request.client else None
+        except ValueError:
+            peer = None
+        if peer is None or not peer.is_loopback:
+            return JSONResponse({'detail': 'Loopback connection required'}, status_code=403)
         host = request.url.hostname
         if host not in ('127.0.0.1', 'localhost', '::1'):
             return JSONResponse({'detail': 'Local host required'}, status_code=403)
         if request.method not in ('GET', 'HEAD', 'OPTIONS'):
             origin = request.headers.get('origin', '')
-            parsed = urlsplit(origin)
+            try:
+                parsed = urlsplit(origin)
+            except ValueError:
+                return JSONResponse({'detail': 'Invalid origin'}, status_code=403)
             if parsed.scheme != request.url.scheme or parsed.netloc != request.headers.get('host') or parsed.path not in ('', '/'):
                 return JSONResponse({'detail': 'Same-origin request required'}, status_code=403)
         response = await call_next(request)
