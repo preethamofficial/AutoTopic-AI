@@ -15,6 +15,7 @@ from .acceptance import assess
 from .plans import PlanStore
 from .jobs import InspectionJobs
 from .monitor import Monitor
+from .recovery import Recovery
 
 
 def main():
@@ -110,6 +111,11 @@ def main():
     incidents = sub.add_parser("incident-list")
     incidents.add_argument("database", type=Path)
     incidents.add_argument("--status", choices=("OPEN", "RESOLVED"))
+    recover = sub.add_parser("recover-inspection", help="Retry an expired read-only inspection")
+    recover.add_argument("database", type=Path)
+    recover.add_argument("incident")
+    recovery_log = sub.add_parser("recovery-list")
+    recovery_log.add_argument("database", type=Path)
     sub.add_parser("resources", help="Show selected compute")
     create = sub.add_parser("project-create", help="Create a persistent project specification")
     create.add_argument("database", type=Path)
@@ -185,6 +191,12 @@ def main():
             result = Monitor(args.database).scan()
         elif args.command == "incident-list":
             result = Monitor(args.database).list(args.status)
+        elif args.command == "recover-inspection":
+            result = Recovery(args.database).recover(args.incident)
+            print(json.dumps(result, indent=2))
+            return 0 if result["status"] == "SUCCEEDED" else 1
+        elif args.command == "recovery-list":
+            result = Recovery(args.database).list()
         elif args.command == "resources":
             result = {"settings": {"mode": Settings().mode.value, "compute": Settings().compute,
                                     "max_external_inr": Settings().max_external_inr}, **resources()}

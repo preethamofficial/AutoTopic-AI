@@ -103,3 +103,7 @@ Added a loopback-only CLI-launched FastAPI service and responsive static dashboa
 ## P09 inspection incident monitoring — 2026-12-22
 
 Added persistent, deduplicated failed-job and expired-lease incidents, explicit scanning, resolution when a condition clears, CLI commands and dashboard access. Focused tests passed for detection, deduplication, resolution and a simulated failed inspection through the API. Scanning is manual, not continuous; there are no notifications, prediction/data drift metrics, privacy policy controls, service health checks or tamper-resistant audit. P09 remains incomplete.
+
+## P10 limited recovery — 2026-12-22
+
+Added an explicit, recorded retry for an open expired read-only inspection, available through CLI and dashboard. Recovery respects the original job attempt limit and rescans incidents. Focused tests simulated an expired worker, verified successful recovery and retry exhaustion, and exercised the dashboard API. Recovery attempts are stored locally, not tamper-resistant. A process crash can leave an attempt marked STARTED, and a previous read-only worker may continue after lease expiry. There is no automatic model repair, deployment rollback, broader playbook execution or verified restore drill. P10 remains incomplete.

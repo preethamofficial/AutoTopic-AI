@@ -75,3 +75,7 @@ Install the project in a virtual environment, then run `autotopic dashboard STAT
 ## Inspection incidents
 
 Use `autotopic monitor-scan STATE.sqlite` to detect failed inspection jobs and expired inspection leases, then `autotopic incident-list STATE.sqlite --status OPEN` to see recorded incidents. The local dashboard provides a “Check incidents” button and lists open incidents. Scans are user-triggered; there is no background monitoring or notification. An expired lease does not prove a worker has stopped. Incidents resolve on a later scan when the recorded condition clears. This is not model drift monitoring or automated repair.
+
+## Recovery of expired inspections
+
+After a scan detects an expired inspection lease, use `autotopic recover-inspection STATE.sqlite INCIDENT_ID` or the dashboard’s retry button. The retry is restricted to read-only inspections and respects the original attempt limit; `autotopic recovery-list STATE.sqlite` shows recorded attempts. A previous worker may still be reading when its lease expires. Tokens prevent a superseded worker from publishing its result, but do not stop the process. No automated source changes, model deployment or rollback are performed.
