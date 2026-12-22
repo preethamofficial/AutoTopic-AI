@@ -1,4 +1,5 @@
 import json
+import csv
 import tempfile
 import unittest
 from pathlib import Path
@@ -30,6 +31,20 @@ class PipelineTest(unittest.TestCase):
             self.assertEqual(report["train_count"] + report["test_count"], 20)
             self.assertEqual(predict(out / "model.joblib", root / "paper" / "1.png")["prediction"], "paper")
             self.assertTrue((out / "report.json").exists())
+            groups = Path(tmp) / "groups.csv"
+            with groups.open("w", encoding="utf-8", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(["path", "group"])
+                for path, label, digest, _ in records:
+                    relative = Path(path).relative_to(root).as_posix()
+                    writer.writerow([relative, label + "-" + str(int(Path(path).stem) // 2)])
+            grouped = train(root, Path(tmp) / "grouped", groups_file=groups)
+            self.assertTrue(grouped["split"]["grouped"])
+            by_hash = {digest: label + "-" + str(int(Path(path).stem) // 2) for path, label, digest, _ in records}
+            validation_groups = {by_hash[h] for h in grouped["test_hashes"]}
+            remaining_groups = {by_hash[h] for h in grouped["dataset_hashes"] if h not in grouped["test_hashes"]}
+            self.assertFalse(validation_groups & remaining_groups)
+
 
     def test_separate_evaluation_rejects_overlap_and_wrong_model(self):
         with tempfile.TemporaryDirectory() as tmp:

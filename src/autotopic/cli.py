@@ -25,11 +25,13 @@ def main():
     fit.add_argument("dataset", type=Path)
     fit.add_argument("output", type=Path)
     fit.add_argument("--seed", type=int, default=42)
+    fit.add_argument("--groups", type=Path, help="CSV mapping paths to related groups")
     optimization = sub.add_parser("optimize", help="Compare bounded local image classifiers")
     optimization.add_argument("dataset", type=Path)
     optimization.add_argument("output", type=Path)
     optimization.add_argument("--seed", type=int, default=42)
     optimization.add_argument("--max-files", type=int, default=2000)
+    optimization.add_argument("--groups", type=Path, help="CSV mapping paths to related groups")
     infer = sub.add_parser("predict", help="Predict an image with a locally trained model")
     infer.add_argument("model", type=Path)
     infer.add_argument("image", type=Path)
@@ -120,9 +122,9 @@ def main():
         if args.command == "inspect":
             result = inspect_dataset(args.dataset)[1]
         elif args.command == "train":
-            result = train(args.dataset, args.output, args.seed)
+            result = train(args.dataset, args.output, args.seed, args.groups)
         elif args.command == "optimize":
-            result = optimize(args.dataset, args.output, args.seed, args.max_files)
+            result = optimize(args.dataset, args.output, args.seed, args.max_files, args.groups)
         elif args.command == "predict":
             result = predict(args.model, args.image)
         elif args.command == "evaluate":
