@@ -10,9 +10,9 @@ import numpy as np
 from PIL import Image, UnidentifiedImageError
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
-from sklearn.model_selection import train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+from .splitting import split_indices
 
 Image.MAX_IMAGE_PIXELS = 40_000_000
 FORMATS = {"JPEG", "PNG", "WEBP", "BMP", "TIFF"}
@@ -75,7 +75,7 @@ def inspect_dataset(root):
                      "note": "Duplicates and invalid files are excluded in memory; source files are never modified."}
 
 
-def train(root, output, seed=42):
+def train(root, output, seed=42, groups_file=None):
     records, inspection = inspect_dataset(root)
     if any(issue["reason"] == "conflicting labels for exact duplicate" for issue in inspection["issues"]):
         raise ValueError("dataset has exact duplicates with conflicting labels; resolve before training")
@@ -84,15 +84,13 @@ def train(root, output, seed=42):
         raise ValueError("at least two classes with five unique valid images each are required")
     labels = np.array([r[1] for r in records])
     x = np.stack([r[3] for r in records])
-    indices = np.arange(len(records))
-    # Reserve a stratified holdout before fitting. It is not an independently sourced test set.
-    n_test = max(len(counts), int(np.ceil(len(records) * 0.2)))
-    train_idx, test_idx = train_test_split(indices, test_size=n_test, random_state=seed, stratify=labels)
+    # Development holdout; grouping is only as reliable as the supplied mapping.
+    train_idx, test_idx, split_info = split_indices(root, records, seed, groups_file)
     model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000, random_state=seed))
     model.fit(x[train_idx], labels[train_idx])
     predictions = model.predict(x[test_idx])
     classes = list(model.classes_)
-    report = {"seed": seed, "dataset": inspection, "train_count": len(train_idx), "test_count": len(test_idx),
+    report = {"seed": seed, "split": split_info, "dataset": inspection, "train_count": len(train_idx), "test_count": len(test_idx),
               "accuracy": float(accuracy_score(labels[test_idx], predictions)),
               "metrics": classification_report(labels[test_idx], predictions, labels=classes, output_dict=True, zero_division=0),
               "confusion_matrix": {"labels": classes, "values": confusion_matrix(labels[test_idx], predictions, labels=classes).tolist()},

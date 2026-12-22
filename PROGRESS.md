@@ -91,3 +91,7 @@ Curation now refuses exact duplicates with conflicting labels unless the duplica
 ## Real-data experiment — 2026-12-22
 
 Ran a reproducible small three-class crop experiment on the CC BY 4.0 E-Waste dataset; selected logistic regression and obtained 0.6247 macro-F1 on 62 images from the source test split. This is a small same-source development experiment, not independent acceptance or a release claim. See docs/progress/real-data-experiment.md for provenance, method, class recall, limitations and commands. Earlier statements that no real dataset had been run describe the earlier date. P03, P06 and P07 remain incomplete.
+
+## Group-aware development splits — 2026-12-22
+
+Added optional validated `path,group` CSV mapping to training and optimization. A stratified group split keeps declared groups disjoint and fails if the mapping is incomplete or the class/group requirements cannot be met. Focused tests verified group separation and integration with image training. A real-data exploratory rerun on the 67-crop E-Waste sample used 67 filename-derived groups (one crop per group), a 53/14 split and development macro-F1 of 0.4967 for logistic regression and 0.5524 for random forest. This is a different split and does not supersede the previous test result; the new selected model has not been evaluated on the source test split. Filename grouping does not establish object-level or collection independence. P03, P06 and P07 remain incomplete.

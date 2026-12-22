@@ -9,17 +9,17 @@ import numpy as np
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score
-from sklearn.model_selection import train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 
 from .pipeline import file_hash, inspect_dataset
+from .splitting import split_indices
 
 MAX_FILES = 2000
 
 
-def optimize(dataset, output, seed=42, max_files=MAX_FILES):
+def optimize(dataset, output, seed=42, max_files=MAX_FILES, groups_file=None):
     root = Path(dataset).resolve()
     out = Path(output).resolve()
     if not root.is_dir():
@@ -45,9 +45,7 @@ def optimize(dataset, output, seed=42, max_files=MAX_FILES):
         raise ValueError('at least two classes with five unique images each are required')
     labels = np.array([r[1] for r in records])
     x = np.stack([r[3] for r in records])
-    indices = np.arange(len(records))
-    n_validation = max(len(counts), int(np.ceil(len(records) * .2)))
-    train_idx, val_idx = train_test_split(indices, test_size=n_validation, random_state=seed, stratify=labels)
+    train_idx, val_idx, split_info = split_indices(root, records, seed, groups_file)
     candidates = [
         ('logistic_regression', make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000, random_state=seed))),
         ('random_forest', RandomForestClassifier(n_estimators=50, max_depth=12, n_jobs=1, random_state=seed)),
@@ -68,7 +66,7 @@ def optimize(dataset, output, seed=42, max_files=MAX_FILES):
                                 'fit_seconds': elapsed})
             if score > best_score:
                 best_score, selected, best_model = score, name, model
-    report = {'seed': seed, 'selection_metric': 'validation_macro_f1', 'selected': selected,
+    report = {'seed': seed, 'split': split_info, 'selection_metric': 'validation_macro_f1', 'selected': selected,
               'tie_break': 'candidate order', 'candidates': comparisons,
               'train_count': len(train_idx), 'validation_count': len(val_idx),
               'dataset': inspection, 'dataset_hashes': [r[2] for r in records],
