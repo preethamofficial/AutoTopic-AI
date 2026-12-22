@@ -14,6 +14,7 @@ from .optimization import optimize
 from .acceptance import assess
 from .plans import PlanStore
 from .jobs import InspectionJobs
+from .monitor import Monitor
 
 
 def main():
@@ -104,6 +105,11 @@ def main():
     dashboard = sub.add_parser("dashboard", help="Run the local dashboard")
     dashboard.add_argument("database", type=Path)
     dashboard.add_argument("--port", type=int, default=8787)
+    monitor = sub.add_parser("monitor-scan", help="Detect inspection incidents")
+    monitor.add_argument("database", type=Path)
+    incidents = sub.add_parser("incident-list")
+    incidents.add_argument("database", type=Path)
+    incidents.add_argument("--status", choices=("OPEN", "RESOLVED"))
     sub.add_parser("resources", help="Show selected compute")
     create = sub.add_parser("project-create", help="Create a persistent project specification")
     create.add_argument("database", type=Path)
@@ -175,6 +181,10 @@ def main():
             from .web import create_app
             uvicorn.run(create_app(args.database), host="127.0.0.1", port=args.port)
             return 0
+        elif args.command == "monitor-scan":
+            result = Monitor(args.database).scan()
+        elif args.command == "incident-list":
+            result = Monitor(args.database).list(args.status)
         elif args.command == "resources":
             result = {"settings": {"mode": Settings().mode.value, "compute": Settings().compute,
                                     "max_external_inr": Settings().max_external_inr}, **resources()}

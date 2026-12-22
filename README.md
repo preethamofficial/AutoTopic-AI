@@ -71,3 +71,7 @@ Training and optimization accept an optional `--groups groups.csv`. The CSV must
 ## Local dashboard
 
 Install the project in a virtual environment, then run `autotopic dashboard STATE.sqlite`. Open `http://127.0.0.1:8787` on the same computer. The dashboard creates local image projects and inspection plans, queues and runs inspections, and displays summaries and up to 30 issues. For all issues use the CLI. The service binds to loopback and is intended for a trusted single-user machine; it has no user authentication and is not designed for public or multi-user hosting. Dataset paths must be accessible to the local process. Training, detailed review, prediction, model evaluation and deployment are not yet available in the dashboard. Install test dependencies with `pip install -e ".[test]"` to run the tests.
+
+## Inspection incidents
+
+Use `autotopic monitor-scan STATE.sqlite` to detect failed inspection jobs and expired inspection leases, then `autotopic incident-list STATE.sqlite --status OPEN` to see recorded incidents. The local dashboard provides a “Check incidents” button and lists open incidents. Scans are user-triggered; there is no background monitoring or notification. An expired lease does not prove a worker has stopped. Incidents resolve on a later scan when the recorded condition clears. This is not model drift monitoring or automated repair.

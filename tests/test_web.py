@@ -26,6 +26,13 @@ class DashboardTests(unittest.TestCase):
             self.assertEqual(result.json()['result']['usable_images'], 0)
             overview = client.get('/api/overview').json()
             self.assertEqual(overview['totals'], {'projects':1, 'jobs':1, 'complete':1})
+            broken = client.post('/api/jobs', headers=origin, json={'project_id':identifier, 'dataset':str(dataset)}).json()['id']
+            dataset.rmdir()
+            self.assertEqual(client.post(f'/api/jobs/{broken}/run', headers=origin, json={}).json()['status'], 'QUEUED')
+            self.assertEqual(client.post(f'/api/jobs/{broken}/run', headers=origin, json={}).json()['status'], 'FAILED')
+            self.assertEqual(client.post('/api/incidents/scan', headers=origin, json={}).json()['open'], 1)
+            self.assertEqual(client.get('/api/overview').json()['incidents'][0]['code'], 'JOB_FAILED')
+
             self.assertEqual(client.post('/api/projects', json={'objective':'x', 'intended_use':'x'}).status_code, 403)
             self.assertEqual(client.post('/api/projects', headers={'Origin':'https://example.com'}, json={'objective':'x','intended_use':'x'}).status_code, 403)
             self.assertEqual(client.get('/api/overview', headers={'Host':'example.com'}).status_code, 403)

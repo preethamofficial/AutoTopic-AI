@@ -48,11 +48,21 @@ function renderJobs(items) {
     item.append(info, actions); list.append(item);
   }
 }
+function renderIncidents(items) {
+  const list = $('#incidents'); list.replaceChildren();
+  if (!items.length) list.append(element('p', 'No open incidents recorded. Run a check for the latest status.', 'empty'));
+  for (const incident of items) {
+    const item = element('article', undefined, 'item'); const info = element('div');
+    info.append(element('strong', incident.code === 'JOB_FAILED' ? 'Inspection failed' : 'Inspection may have stopped'), element('p', incident.detail));
+    item.append(info, element('span', 'OPEN', 'badge failed')); list.append(item);
+  }
+}
 async function refresh(showMessage = true) {
-  try { const data = await request('/api/overview'); projects = data.projects; $('#projects-count').textContent = data.totals.projects; $('#jobs-count').textContent = data.totals.jobs; $('#complete-count').textContent = data.totals.complete; renderProjects(data.projects); renderJobs(data.jobs); if (showMessage) message('Workspace is ready. All activity stays local.'); }
+  try { const data = await request('/api/overview'); projects = data.projects; $('#projects-count').textContent = data.totals.projects; $('#jobs-count').textContent = data.totals.jobs; $('#complete-count').textContent = data.totals.complete; renderProjects(data.projects); renderJobs(data.jobs); renderIncidents(data.incidents); if (showMessage) message('Workspace is ready. All activity stays local.'); }
   catch (error) { message(`Could not load workspace: ${error.message}`, true); }
 }
 $('#refresh').addEventListener('click', () => refresh());
+$('#scan').addEventListener('click', async () => { try { const result = await post('/api/incidents/scan'); message(`Check complete. ${result.open} open incident(s).`); await refresh(false); } catch (error) { message(error.message, true); } });
 $('#project-form').addEventListener('submit', async (event) => { event.preventDefault(); const button = event.target.querySelector('button'); button.disabled = true; try { const data = new FormData(event.target); await post('/api/projects', { objective: data.get('objective'), intended_use: data.get('intended_use') }); event.target.reset(); message('Project created. You can now create an inspection.'); await refresh(false); } catch (error) { message(error.message, true); } finally { button.disabled = false; } });
 $('#job-form').addEventListener('submit', async (event) => { event.preventDefault(); const button = event.target.querySelector('button'); button.disabled = true; try { const data = new FormData(event.target); await post('/api/jobs', { project_id: data.get('project_id'), dataset: data.get('dataset') }); message('Inspection created. Select Run to start it.'); await refresh(false); } catch (error) { message(error.message, true); } finally { button.disabled = false; } });
 refresh();
