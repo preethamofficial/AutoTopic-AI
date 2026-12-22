@@ -79,3 +79,9 @@ Use `autotopic monitor-scan STATE.sqlite` to detect failed inspection jobs and e
 ## Recovery of expired inspections
 
 After a scan detects an expired inspection lease, use `autotopic recover-inspection STATE.sqlite INCIDENT_ID` or the dashboard’s retry button. The retry is restricted to read-only inspections and respects the original attempt limit; `autotopic recovery-list STATE.sqlite` shows recorded attempts. A previous worker may still be reading when its lease expires. Tokens prevent a superseded worker from publishing its result, but do not stop the process. No automated source changes, model deployment or rollback are performed.
+
+## Tabular CSV baselines
+
+`autotopic tabular-train DATA.csv NEW_RUN_DIRECTORY --target COLUMN --task classification` trains a local classifier; use `--task regression` for a numeric target. CSVs must have unique headers, at least 10 rows, at most 100 columns, 10,000 rows and 10 MiB. Numeric and categorical features are inferred from the development training partition, with missing numeric values imputed; high-cardinality categorical columns are limited. Exact stripped-text feature rows are grouped during the development split. Numeric formatting differences and related rows can still leak.
+
+Use `autotopic tabular-evaluate NEW_RUN_DIRECTORY/model.joblib HELD_OUT.csv NEW_REPORT.json` for a separately supplied CSV with matching feature columns and target. The command rejects exact stripped-text feature overlap, but cannot establish independently collected data or catch all near duplicates. `autotopic tabular-predict MODEL --row-json '{"feature":"value"}'` predicts one row; shell quoting varies by platform. Model files use joblib and can execute code: load only trusted artifacts. Reports and model bundles include feature hashes and may contain sensitive metadata. Choose data rights and success thresholds for the intended use before evaluation.

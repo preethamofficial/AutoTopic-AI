@@ -16,6 +16,7 @@ from .plans import PlanStore
 from .jobs import InspectionJobs
 from .monitor import Monitor
 from .recovery import Recovery
+from .tabular import train_csv, evaluate_csv, predict_row
 
 
 def main():
@@ -116,6 +117,19 @@ def main():
     recover.add_argument("incident")
     recovery_log = sub.add_parser("recovery-list")
     recovery_log.add_argument("database", type=Path)
+    tabtrain = sub.add_parser("tabular-train", help="Train a local CSV baseline")
+    tabtrain.add_argument("dataset", type=Path)
+    tabtrain.add_argument("output", type=Path)
+    tabtrain.add_argument("--target", required=True)
+    tabtrain.add_argument("--task", choices=("classification", "regression"), required=True)
+    tabtrain.add_argument("--seed", type=int, default=42)
+    tabeval = sub.add_parser("tabular-evaluate", help="Evaluate a trusted tabular model")
+    tabeval.add_argument("model", type=Path)
+    tabeval.add_argument("dataset", type=Path)
+    tabeval.add_argument("output", type=Path)
+    tabpredict = sub.add_parser("tabular-predict", help="Predict with a trusted tabular model")
+    tabpredict.add_argument("model", type=Path)
+    tabpredict.add_argument("--row-json", required=True)
     sub.add_parser("resources", help="Show selected compute")
     create = sub.add_parser("project-create", help="Create a persistent project specification")
     create.add_argument("database", type=Path)
@@ -197,6 +211,12 @@ def main():
             return 0 if result["status"] == "SUCCEEDED" else 1
         elif args.command == "recovery-list":
             result = Recovery(args.database).list()
+        elif args.command == "tabular-train":
+            result = train_csv(args.dataset, args.output, args.target, args.task, args.seed)
+        elif args.command == "tabular-evaluate":
+            result = evaluate_csv(args.model, args.dataset, args.output)
+        elif args.command == "tabular-predict":
+            result = predict_row(args.model, json.loads(args.row_json))
         elif args.command == "resources":
             result = {"settings": {"mode": Settings().mode.value, "compute": Settings().compute,
                                     "max_external_inr": Settings().max_external_inr}, **resources()}
