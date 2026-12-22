@@ -57,3 +57,7 @@ Run `autotopic optimize DATASET NEW_OUTPUT_DIRECTORY` to compare a logistic regr
 ## Evaluation thresholds
 
 Prepare criteria before evaluation, for example `{"min_macro_f1":0.75,"min_recall":0.60,"min_support":20,"classes":["glass","paper"]}`; choose values for the actual use, not from this example. Run `autotopic assess EVALUATION.json CRITERIA.json OUTPUT.json` to check macro-F1, each class recall and minimum support. It returns a failing exit status when thresholds are not met. Passing is not release approval, and this command cannot establish when criteria were chosen or verify independent data provenance, subgroup coverage, calibration or safety.
+
+## Durable local inspection jobs
+
+Create a project in DRAFT, then run `autotopic plan-create STATE.sqlite PROJECT_ID --max-attempts 2` and `autotopic job-create STATE.sqlite PROJECT_ID DATASET`. The latter returns a job ID. Run it with `autotopic job-run STATE.sqlite JOB_ID`; inspect its persisted status and result with `job-show`. A failed attempt returns a nonzero status and can be run again while it remains queued. An expired five-minute lease can be reclaimed by another explicit run, with a limit of three attempts. `job-cancel` prevents a late result from being accepted, but does not interrupt an inspection already running. Only read-only inspection is executable through this job system; multi-step plans and write operations are not supported. A long inspection may overlap a reclaimed read-only attempt; lease tokens prevent an older attempt from replacing the newer result.

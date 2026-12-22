@@ -77,3 +77,9 @@ Added `autotopic optimize`, comparing a CPU logistic baseline and fixed-size ran
 ## P07 threshold assessment — 2026-12-22
 
 Added a fail-closed threshold assessment for a separate evaluation report, checking declared class set, macro-F1, per-class recall and support; reports never claim release approval. Twenty tests passed on Windows using synthetic fixtures, including the separate evaluation path and threshold pass/fail behavior. The tool cannot establish predeclaration, provenance, representativeness, group or near-duplicate independence, calibration, uncertainty, shift or real-data performance. P07 remains incomplete, and no production approval is implied.
+
+## P02 durable inspection jobs — 2026-12-22
+
+Added a persisted single-step inspection job with validated saved plan, bounded attempts, explicit retries, cancellation and five-minute reclaimable leases. Tokens prevent a cancelled or superseded worker from publishing a result. Twenty-three tests passed on Windows using synthetic fixtures, including persistence, retry exhaustion, expired-lease recovery and cancellation with a late result. A cancellation does not stop an active process; expired read-only work can overlap. Execution of multi-step plans, training jobs, a managed worker, hard cancellation and robust deployment validation remain incomplete. P02 is not accepted.
+
+The job command lifecycle was also verified end to end through the CLI in a separate four-test focused run; all four passed. No background worker is started automatically.
