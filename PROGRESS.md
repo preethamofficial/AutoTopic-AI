@@ -83,3 +83,7 @@ Added a fail-closed threshold assessment for a separate evaluation report, check
 Added a persisted single-step inspection job with validated saved plan, bounded attempts, explicit retries, cancellation and five-minute reclaimable leases. Tokens prevent a cancelled or superseded worker from publishing a result. Twenty-three tests passed on Windows using synthetic fixtures, including persistence, retry exhaustion, expired-lease recovery and cancellation with a late result. A cancellation does not stop an active process; expired read-only work can overlap. Execution of multi-step plans, training jobs, a managed worker, hard cancellation and robust deployment validation remain incomplete. P02 is not accepted.
 
 The job command lifecycle was also verified end to end through the CLI in a separate four-test focused run; all four passed. No background worker is started automatically.
+
+## Conflicting-label curation guard — 2026-12-22
+
+Curation now refuses exact duplicates with conflicting labels unless the duplicate has been explicitly quarantined in the review history. This prevents silent selection of one label. The focused curation suite passed 4 tests on Windows, including source preservation and the refusal/approval path. The decision is a human assertion, not proof that the retained label is correct. Near duplicates and other quality problems remain outside this guard.

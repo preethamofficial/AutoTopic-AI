@@ -47,6 +47,16 @@ def materialize(dataset, output, database, project, source, rights):
         issue = entry['issue']
         if issue.get('dataset') == str(root):
             latest[(issue.get('path'), issue.get('sha256'))] = entry['decision']
+    # A duplicate with another label is ambiguous: the human must explicitly
+    # quarantine the duplicate before its first-seen counterpart can be kept.
+    original_hashes = {str(Path(path).relative_to(root)): digest for path, _, digest, _ in records}
+    for issue in inspection['issues']:
+        if issue['reason'] == 'conflicting labels for exact duplicate':
+            digest = file_hash(root / issue['path'])
+            if digest != original_hashes.get(issue['original']):
+                raise ValueError('dataset changed during inspection; retry')
+            if latest.get((issue['path'], digest)) != 'quarantine':
+                raise ValueError('conflicting labels require explicit quarantine of the duplicate')
     # Issues are excluded by default. A retain decision cannot make a corrupt
     # or duplicate file safe: only validated unique records can be copied.
     approved = []
