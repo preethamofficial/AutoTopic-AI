@@ -60,3 +60,22 @@ class CurationTests(unittest.TestCase):
             self.assertTrue((third / relative).exists())
             with self.assertRaises(ValueError):
                 decide_sample(root, db, project, '../outside', 'quarantine', 'bad path')
+
+    def test_conflicting_duplicate_requires_explicit_review(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / 'source'
+            for label in ('glass', 'plastic'):
+                (root / label).mkdir(parents=True)
+            Image.new('RGB', (8, 8), 'red').save(root / 'glass' / 'item.png')
+            (root / 'plastic' / 'item.png').write_bytes((root / 'glass' / 'item.png').read_bytes())
+            db = Path(tmp) / 'state.sqlite'
+            project = Store(db).create({'objective':'sort', 'intended_use':'review', 'task':'image_classification'})
+            output = Path(tmp) / 'curated'
+            with self.assertRaisesRegex(ValueError, 'explicit quarantine'):
+                materialize(root, output, db, project, 'local', 'owner permission')
+            self.assertFalse(output.exists())
+            decide(root, db, project, 0, 'quarantine', 'confirmed correct class is glass')
+            materialize(root, output, db, project, 'local', 'owner permission')
+            self.assertTrue((output / 'glass' / 'item.png').exists())
+            self.assertFalse((output / 'plastic' / 'item.png').exists())
+            self.assertTrue((root / 'plastic' / 'item.png').exists())

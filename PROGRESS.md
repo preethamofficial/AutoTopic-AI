@@ -73,3 +73,17 @@ A usable image can now be reviewed by relative path, quarantined from curated co
 ## P06 local comparison — 2026-12-22
 
 Added `autotopic optimize`, comparing a CPU logistic baseline and fixed-size random forest on the same seeded development split, selecting by macro-F1, and saving a compatible local model and report. It caps input file count, candidate count and fit threads; memory, preprocessing time and runtime are not hard bounded. On Windows Python 3.11.9, the full unittest suite passed 19 tests using synthetic images, including comparison, prediction, file limit and no-overwrite checks. No representative dataset or independent performance evaluation was supplied. P06 is partial: hard resource enforcement, meaningful real-data comparisons and reproducibility across supported environments remain unverified. P01–P05 and P07–P13 retain their prior incomplete gates.
+
+## P07 threshold assessment — 2026-12-22
+
+Added a fail-closed threshold assessment for a separate evaluation report, checking declared class set, macro-F1, per-class recall and support; reports never claim release approval. Twenty tests passed on Windows using synthetic fixtures, including the separate evaluation path and threshold pass/fail behavior. The tool cannot establish predeclaration, provenance, representativeness, group or near-duplicate independence, calibration, uncertainty, shift or real-data performance. P07 remains incomplete, and no production approval is implied.
+
+## P02 durable inspection jobs — 2026-12-22
+
+Added a persisted single-step inspection job with validated saved plan, bounded attempts, explicit retries, cancellation and five-minute reclaimable leases. Tokens prevent a cancelled or superseded worker from publishing a result. Twenty-three tests passed on Windows using synthetic fixtures, including persistence, retry exhaustion, expired-lease recovery and cancellation with a late result. A cancellation does not stop an active process; expired read-only work can overlap. Execution of multi-step plans, training jobs, a managed worker, hard cancellation and robust deployment validation remain incomplete. P02 is not accepted.
+
+The job command lifecycle was also verified end to end through the CLI in a separate four-test focused run; all four passed. No background worker is started automatically.
+
+## Conflicting-label curation guard — 2026-12-22
+
+Curation now refuses exact duplicates with conflicting labels unless the duplicate has been explicitly quarantined in the review history. This prevents silent selection of one label. The focused curation suite passed 4 tests on Windows, including source preservation and the refusal/approval path. The decision is a human assertion, not proof that the retained label is correct. Near duplicates and other quality problems remain outside this guard.

@@ -11,6 +11,9 @@ from .review_log import ReviewLog
 from .configuration import ConfigStore
 from .runner import run_inspection
 from .optimization import optimize
+from .acceptance import assess
+from .plans import PlanStore
+from .jobs import InspectionJobs
 
 
 def main():
@@ -35,6 +38,10 @@ def main():
     evaluation.add_argument("training_report", type=Path)
     evaluation.add_argument("dataset", type=Path)
     evaluation.add_argument("output", type=Path)
+    check = sub.add_parser("assess", help="Check evaluation metrics against recorded thresholds")
+    check.add_argument("evaluation", type=Path)
+    check.add_argument("criteria", type=Path)
+    check.add_argument("output", type=Path)
     manifest = sub.add_parser("manifest", help="Record local dataset provenance and inspection")
     manifest.add_argument("dataset", type=Path)
     manifest.add_argument("output", type=Path)
@@ -77,6 +84,21 @@ def main():
     run.add_argument("database", type=Path)
     run.add_argument("project")
     run.add_argument("dataset", type=Path)
+    plan = sub.add_parser("plan-create", help="Create a single-inspection plan")
+    plan.add_argument("database", type=Path)
+    plan.add_argument("project")
+    plan.add_argument("--max-attempts", type=int, default=1)
+    planview = sub.add_parser("plan-show")
+    planview.add_argument("database", type=Path)
+    planview.add_argument("project")
+    job = sub.add_parser("job-create", help="Create an inspection job")
+    job.add_argument("database", type=Path)
+    job.add_argument("project")
+    job.add_argument("dataset", type=Path)
+    for name in ("job-run", "job-show", "job-cancel"):
+        command = sub.add_parser(name)
+        command.add_argument("database", type=Path)
+        command.add_argument("job")
     sub.add_parser("resources", help="Show selected compute")
     create = sub.add_parser("project-create", help="Create a persistent project specification")
     create.add_argument("database", type=Path)
@@ -105,6 +127,10 @@ def main():
             result = predict(args.model, args.image)
         elif args.command == "evaluate":
             result = evaluate(args.model, args.training_report, args.dataset, args.output)
+        elif args.command == "assess":
+            result = assess(args.evaluation, args.criteria, args.output)
+            print(json.dumps(result, indent=2))
+            return 0 if result["thresholds_met"] else 1
         elif args.command == "manifest":
             result = create_manifest(args.dataset, args.output, args.source, args.rights)
         elif args.command == "manifest-verify":
@@ -125,6 +151,18 @@ def main():
             result = {"mode": settings.mode.value, "compute": settings.compute, "max_external_inr": settings.max_external_inr}
         elif args.command == "run-inspection":
             result = run_inspection(args.database, args.project, args.dataset)
+        elif args.command == "plan-create":
+            result = PlanStore(args.database).save(args.project, {"steps": ["inspect"], "max_attempts": args.max_attempts})
+        elif args.command == "plan-show":
+            result = PlanStore(args.database).get(args.project)
+        elif args.command == "job-create":
+            result = {"job_id": InspectionJobs(args.database).create(args.project, args.dataset)}
+        elif args.command in {"job-run", "job-show", "job-cancel"}:
+            jobs = InspectionJobs(args.database)
+            result = {"job-run": jobs.run, "job-show": jobs.get, "job-cancel": jobs.cancel}[args.command](args.job)
+            if args.command == "job-run":
+                print(json.dumps(result, indent=2))
+                return 0 if result["status"] == "SUCCEEDED" else 1
         elif args.command == "resources":
             result = {"settings": {"mode": Settings().mode.value, "compute": Settings().compute,
                                     "max_external_inr": Settings().max_external_inr}, **resources()}
