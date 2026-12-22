@@ -69,3 +69,7 @@ Added strict persistent local configuration and CLI commands `config-show` and `
 ## Review workflow correction — 2026-12-02
 
 A usable image can now be reviewed by relative path, quarantined from curated copies, reopened without release, and explicitly retained after review. Decisions are tied to the source path and hash. Seventeen tests passed on Windows using generated fixtures. The complete roadmap remains unfinished; P02 execution and recovery, remote acquisition, near-duplicate detection, model acceptance, application, monitoring, recovery, tabular adapters and release gates remain open.
+
+## P06 local comparison — 2026-12-22
+
+Added `autotopic optimize`, comparing a CPU logistic baseline and fixed-size random forest on the same seeded development split, selecting by macro-F1, and saving a compatible local model and report. It caps input file count, candidate count and fit threads; memory, preprocessing time and runtime are not hard bounded. On Windows Python 3.11.9, the full unittest suite passed 19 tests using synthetic images, including comparison, prediction, file limit and no-overwrite checks. No representative dataset or independent performance evaluation was supplied. P06 is partial: hard resource enforcement, meaningful real-data comparisons and reproducibility across supported environments remain unverified. P01–P05 and P07–P13 retain their prior incomplete gates.

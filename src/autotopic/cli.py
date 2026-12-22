@@ -10,6 +10,7 @@ from .curation import decide, decide_sample, materialize
 from .review_log import ReviewLog
 from .configuration import ConfigStore
 from .runner import run_inspection
+from .optimization import optimize
 
 
 def main():
@@ -21,6 +22,11 @@ def main():
     fit.add_argument("dataset", type=Path)
     fit.add_argument("output", type=Path)
     fit.add_argument("--seed", type=int, default=42)
+    optimization = sub.add_parser("optimize", help="Compare bounded local image classifiers")
+    optimization.add_argument("dataset", type=Path)
+    optimization.add_argument("output", type=Path)
+    optimization.add_argument("--seed", type=int, default=42)
+    optimization.add_argument("--max-files", type=int, default=2000)
     infer = sub.add_parser("predict", help="Predict an image with a locally trained model")
     infer.add_argument("model", type=Path)
     infer.add_argument("image", type=Path)
@@ -93,6 +99,8 @@ def main():
             result = inspect_dataset(args.dataset)[1]
         elif args.command == "train":
             result = train(args.dataset, args.output, args.seed)
+        elif args.command == "optimize":
+            result = optimize(args.dataset, args.output, args.seed, args.max_files)
         elif args.command == "predict":
             result = predict(args.model, args.image)
         elif args.command == "evaluate":
