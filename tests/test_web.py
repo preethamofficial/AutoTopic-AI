@@ -11,7 +11,7 @@ class DashboardTests(unittest.TestCase):
             root = Path(tmp)
             dataset = root / 'images'
             dataset.mkdir()
-            client = TestClient(create_app(root / 'state.sqlite'), base_url='http://127.0.0.1:8787')
+            client = TestClient(create_app(root / 'state.sqlite'), base_url='http://127.0.0.1:8787', client=('127.0.0.1', 50000))
             origin = {'Origin': 'http://127.0.0.1:8787'}
             self.assertEqual(client.get('/').status_code, 200)
             self.assertEqual(client.get('/static/app.js').status_code, 200)
@@ -48,3 +48,6 @@ class DashboardTests(unittest.TestCase):
             self.assertEqual(client.post('/api/projects', json={'objective':'x', 'intended_use':'x'}).status_code, 403)
             self.assertEqual(client.post('/api/projects', headers={'Origin':'https://example.com'}, json={'objective':'x','intended_use':'x'}).status_code, 403)
             self.assertEqual(client.get('/api/overview', headers={'Host':'example.com'}).status_code, 403)
+            self.assertEqual(client.post('/api/projects', headers={'Origin':'http://[bad'}, json={'objective':'x','intended_use':'x'}).status_code, 403)
+            remote = TestClient(create_app(root / 'remote.sqlite'), base_url='http://127.0.0.1:8787', client=('198.51.100.7', 50000))
+            self.assertEqual(remote.get('/api/overview').status_code, 403)

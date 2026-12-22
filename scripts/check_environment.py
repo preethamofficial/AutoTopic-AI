@@ -7,7 +7,7 @@ import shutil
 import sys
 from pathlib import Path
 
-REQUIREMENTS = {"numpy": (1, 26, 3), "Pillow": (10, 0, 13), "scikit-learn": (1, 4, 2), "joblib": (1, 3, 2), "threadpoolctl": (3, 1, 4), "fastapi": (0, 115, 1), "uvicorn": (0, 30, 1)}
+REQUIREMENTS = {"numpy": (1, 26, 3), "Pillow": (10, 0, 13), "scikit-learn": (1, 4, 2), "joblib": (1, 3, 2), "threadpoolctl": (3, 1, 4), "fastapi": (0, 115, 1), "uvicorn": (0, 30, 1), "starlette": (0, 46, 1)}
 
 def inspect():
     packages = {}
