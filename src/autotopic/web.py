@@ -11,6 +11,7 @@ from .control import Store
 from .jobs import InspectionJobs
 from .plans import PlanStore
 from .monitor import Monitor
+from .recovery import Recovery
 
 
 class ProjectInput(BaseModel):
@@ -28,6 +29,7 @@ def create_app(database):
     jobs = InspectionJobs(database)
     plans = PlanStore(database)
     monitor = Monitor(database)
+    recovery = Recovery(database)
     app = FastAPI(title='AutoTopic local dashboard', docs_url=None, redoc_url=None, openapi_url=None)
     static = Path(__file__).parent / 'static'
 
@@ -65,6 +67,13 @@ def create_app(database):
     @app.post('/api/incidents/scan')
     def scan_incidents():
         return monitor.scan()
+
+    @app.post('/api/incidents/{incident_id}/recover')
+    def recover_incident(incident_id: str):
+        try:
+            return recovery.recover(incident_id)
+        except (ValueError, OSError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.get('/api/jobs/{job_id}')
     def show_job(job_id: str):

@@ -54,7 +54,14 @@ function renderIncidents(items) {
   for (const incident of items) {
     const item = element('article', undefined, 'item'); const info = element('div');
     info.append(element('strong', incident.code === 'JOB_FAILED' ? 'Inspection failed' : 'Inspection may have stopped'), element('p', incident.detail));
-    item.append(info, element('span', 'OPEN', 'badge failed')); list.append(item);
+    const actions = element('div', undefined, 'item-actions');
+    actions.append(element('span', 'OPEN', 'badge failed'));
+    if (incident.code === 'LEASE_EXPIRED') {
+      const retry = element('button', 'Retry inspection', 'quiet'); retry.type = 'button';
+      retry.addEventListener('click', async () => { retry.disabled = true; message('Retrying the read-only inspection.'); try { const result = await post(`/api/incidents/${incident.id}/recover`); message(result.status === 'SUCCEEDED' ? 'Inspection recovered.' : 'Inspection was not recovered.', result.status !== 'SUCCEEDED'); await refresh(false); } catch (error) { message(error.message, true); retry.disabled = false; } });
+      actions.append(retry);
+    }
+    item.append(info, actions); list.append(item);
   }
 }
 async function refresh(showMessage = true) {
