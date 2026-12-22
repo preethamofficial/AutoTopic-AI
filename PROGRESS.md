@@ -87,3 +87,7 @@ The job command lifecycle was also verified end to end through the CLI in a sepa
 ## Conflicting-label curation guard — 2026-12-22
 
 Curation now refuses exact duplicates with conflicting labels unless the duplicate has been explicitly quarantined in the review history. This prevents silent selection of one label. The focused curation suite passed 4 tests on Windows, including source preservation and the refusal/approval path. The decision is a human assertion, not proof that the retained label is correct. Near duplicates and other quality problems remain outside this guard.
+
+## Real-data experiment — 2026-12-22
+
+Ran a reproducible small three-class crop experiment on the CC BY 4.0 E-Waste dataset; selected logistic regression and obtained 0.6247 macro-F1 on 62 images from the source test split. This is a small same-source development experiment, not independent acceptance or a release claim. See docs/progress/real-data-experiment.md for provenance, method, class recall, limitations and commands. Earlier statements that no real dataset had been run describe the earlier date. P03, P06 and P07 remain incomplete.
