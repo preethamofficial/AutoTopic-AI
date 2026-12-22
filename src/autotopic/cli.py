@@ -11,6 +11,7 @@ from .review_log import ReviewLog
 from .configuration import ConfigStore
 from .runner import run_inspection
 from .optimization import optimize
+from .acceptance import assess
 
 
 def main():
@@ -35,6 +36,10 @@ def main():
     evaluation.add_argument("training_report", type=Path)
     evaluation.add_argument("dataset", type=Path)
     evaluation.add_argument("output", type=Path)
+    check = sub.add_parser("assess", help="Check evaluation metrics against recorded thresholds")
+    check.add_argument("evaluation", type=Path)
+    check.add_argument("criteria", type=Path)
+    check.add_argument("output", type=Path)
     manifest = sub.add_parser("manifest", help="Record local dataset provenance and inspection")
     manifest.add_argument("dataset", type=Path)
     manifest.add_argument("output", type=Path)
@@ -105,6 +110,10 @@ def main():
             result = predict(args.model, args.image)
         elif args.command == "evaluate":
             result = evaluate(args.model, args.training_report, args.dataset, args.output)
+        elif args.command == "assess":
+            result = assess(args.evaluation, args.criteria, args.output)
+            print(json.dumps(result, indent=2))
+            return 0 if result["thresholds_met"] else 1
         elif args.command == "manifest":
             result = create_manifest(args.dataset, args.output, args.source, args.rights)
         elif args.command == "manifest-verify":

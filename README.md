@@ -53,3 +53,7 @@ Inspect first with `autotopic inspect DATASET`. Issue indexes are zero-based in 
 ## Local model comparison
 
 Run `autotopic optimize DATASET NEW_OUTPUT_DIRECTORY` to compare a logistic regression baseline with a bounded random forest using one stratified development split. The selected model, candidate metrics, timing, split hashes and limitations are saved locally. `--max-files` sets a limit up to 2,000; fitting uses one thread and a fixed candidate set. This does not impose a hard memory or time limit. The development split is used for selection, not independent evaluation. Only load trusted joblib models. Evaluate on separate authorized, representative data before considering deployment.
+
+## Evaluation thresholds
+
+Prepare criteria before evaluation, for example `{"min_macro_f1":0.75,"min_recall":0.60,"min_support":20,"classes":["glass","paper"]}`; choose values for the actual use, not from this example. Run `autotopic assess EVALUATION.json CRITERIA.json OUTPUT.json` to check macro-F1, each class recall and minimum support. It returns a failing exit status when thresholds are not met. Passing is not release approval, and this command cannot establish when criteria were chosen or verify independent data provenance, subgroup coverage, calibration or safety.

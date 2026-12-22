@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -5,6 +6,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from autotopic.pipeline import inspect_dataset, train, predict, evaluate
+from autotopic.acceptance import assess
 
 
 class PipelineTest(unittest.TestCase):
@@ -45,6 +47,9 @@ class PipelineTest(unittest.TestCase):
             train(root, out)
             result = evaluate(out / "model.joblib", out / "report.json", test, Path(tmp) / "eval.json")
             self.assertEqual(result["count"], 12)
+            criteria = Path(tmp) / "criteria.json"
+            criteria.write_text(json.dumps({"min_macro_f1": 0.0, "min_recall": 0.0, "min_support": 1, "classes": ["paper", "plastic"]}))
+            self.assertTrue(assess(Path(tmp) / "eval.json", criteria, Path(tmp) / "assessment.json")["thresholds_met"])
             with self.assertRaises(ValueError):
                 evaluate(out / "model.joblib", out / "report.json", root, Path(tmp) / "overlap.json")
             (test / "paper" / "0.png").write_bytes((root / "paper" / "0.png").read_bytes())
